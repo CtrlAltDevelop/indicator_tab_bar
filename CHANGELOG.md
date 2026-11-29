@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- `LineTabIndicator.widthFactor` — sizes the bar as a fraction of the tab's
+  width instead of the fixed `indicatorWidth`, so the bar scales with the tab.
+  It lerps while both sides have one, and switches at the midpoint otherwise.
+- Performance: the painter builds each shadow's `Paint` (and its blur
+  `MaskFilter`) once rather than on every frame.
+- The example is published as a live demo on GitHub Pages.
+
 ## 1.3.0
 
 - `LineTabIndicator.shadows` — shadows cast by the bar, painted beneath it. A

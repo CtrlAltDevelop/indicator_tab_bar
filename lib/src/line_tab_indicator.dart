@@ -46,13 +46,18 @@ class LineTabIndicator extends Decoration {
     this.gradient,
     this.strokeWidth = 3.0,
     this.indicatorWidth = 50.0,
+    this.widthFactor,
     this.radius = 0.0,
     this.alignment = Alignment.bottomCenter,
     this.insets = EdgeInsets.zero,
     this.shadows = const <BoxShadow>[],
   }) : assert(strokeWidth >= 0, 'strokeWidth must not be negative'),
        assert(indicatorWidth >= 0, 'indicatorWidth must not be negative'),
-       assert(radius >= 0, 'radius must not be negative');
+       assert(radius >= 0, 'radius must not be negative'),
+       assert(
+         widthFactor == null || widthFactor >= 0,
+         'widthFactor must not be negative',
+       );
 
   /// Creates a fixed-width tab indicator filled with [gradient].
   ///
@@ -62,6 +67,7 @@ class LineTabIndicator extends Decoration {
     required Gradient this.gradient,
     this.strokeWidth = 3.0,
     this.indicatorWidth = 50.0,
+    this.widthFactor,
     this.radius = 0.0,
     this.alignment = Alignment.bottomCenter,
     this.insets = EdgeInsets.zero,
@@ -69,7 +75,11 @@ class LineTabIndicator extends Decoration {
   }) : color = const Color(0x00000000),
        assert(strokeWidth >= 0, 'strokeWidth must not be negative'),
        assert(indicatorWidth >= 0, 'indicatorWidth must not be negative'),
-       assert(radius >= 0, 'radius must not be negative');
+       assert(radius >= 0, 'radius must not be negative'),
+       assert(
+         widthFactor == null || widthFactor >= 0,
+         'widthFactor must not be negative',
+       );
 
   /// The colour the bar is filled with.
   ///
@@ -91,6 +101,13 @@ class LineTabIndicator extends Decoration {
   /// Independent of the tab it sits under: a tab narrower than this gets an
   /// indicator that overhangs it evenly on both sides.
   final double indicatorWidth;
+
+  /// When non-null, the bar is this fraction of the tab's width instead of
+  /// [indicatorWidth] — `0.5` is half the tab, `1.0` the whole of it.
+  ///
+  /// Where [indicatorWidth] gives every tab one length, this gives every tab
+  /// one proportion, so the bar grows and shrinks with the tab it sits under.
+  final double? widthFactor;
 
   /// The corner radius of the bar, clamped to `strokeWidth / 2`.
   ///
@@ -127,6 +144,7 @@ class LineTabIndicator extends Decoration {
     Gradient? gradient,
     double? strokeWidth,
     double? indicatorWidth,
+    double? widthFactor,
     double? radius,
     AlignmentGeometry? alignment,
     EdgeInsetsGeometry? insets,
@@ -137,6 +155,7 @@ class LineTabIndicator extends Decoration {
       gradient: gradient ?? this.gradient,
       strokeWidth: strokeWidth ?? this.strokeWidth,
       indicatorWidth: indicatorWidth ?? this.indicatorWidth,
+      widthFactor: widthFactor ?? this.widthFactor,
       radius: radius ?? this.radius,
       alignment: alignment ?? this.alignment,
       insets: insets ?? this.insets,
@@ -164,12 +183,18 @@ class LineTabIndicator extends Decoration {
       // non-negative asserts.
       strokeWidth: _lerpNonNegative(a.strokeWidth, b.strokeWidth, t),
       indicatorWidth: _lerpNonNegative(a.indicatorWidth, b.indicatorWidth, t),
+      widthFactor: _lerpWidthFactor(a.widthFactor, b.widthFactor, t),
       radius: _lerpNonNegative(a.radius, b.radius, t),
       alignment: AlignmentGeometry.lerp(a.alignment, b.alignment, t)!,
       insets: EdgeInsetsGeometry.lerp(a.insets, b.insets, t)!,
       shadows: BoxShadow.lerpList(a.shadows, b.shadows, t)!,
     );
   }
+
+  /// A factor lerps only while both sides have one; a side without it is
+  /// absolute, and the bar then follows [indicatorWidth] alone.
+  static double? _lerpWidthFactor(double? a, double? b, double t) =>
+      a == null || b == null ? (t < 0.5 ? a : b) : _lerpNonNegative(a, b, t);
 
   static double _lerpNonNegative(double a, double b, double t) =>
       math.max(0.0, lerpDouble(a, b, t)!);
@@ -232,7 +257,10 @@ class LineTabIndicator extends Decoration {
     final Rect bar = alignment
         .resolve(direction)
         .inscribe(
-          Size(indicatorWidth, strokeWidth),
+          Size(
+            widthFactor == null ? indicatorWidth : rect.width * widthFactor!,
+            strokeWidth,
+          ),
           insets.resolve(direction).deflateRect(rect),
         );
     return RRect.fromRectAndRadius(
@@ -249,6 +277,7 @@ class LineTabIndicator extends Decoration {
         other.gradient == gradient &&
         other.strokeWidth == strokeWidth &&
         other.indicatorWidth == indicatorWidth &&
+        other.widthFactor == widthFactor &&
         other.radius == radius &&
         other.alignment == alignment &&
         other.insets == insets &&
@@ -261,6 +290,7 @@ class LineTabIndicator extends Decoration {
     gradient,
     strokeWidth,
     indicatorWidth,
+    widthFactor,
     radius,
     alignment,
     insets,
@@ -279,6 +309,7 @@ class LineTabIndicator extends Decoration {
       ..add(
         DoubleProperty('indicatorWidth', indicatorWidth, defaultValue: 50.0),
       )
+      ..add(DoubleProperty('widthFactor', widthFactor, defaultValue: null))
       ..add(DoubleProperty('radius', radius, defaultValue: 0.0))
       ..add(
         DiagnosticsProperty<AlignmentGeometry>(
@@ -308,6 +339,12 @@ class _LineTabIndicatorPainter extends BoxPainter {
   TextDirection? _shadedDirection;
   Paint? _paint;
 
+  /// One paint per shadow, built once: `BoxShadow.toPaint` allocates a `Paint`
+  /// and a `MaskFilter` on every call, and the decoration is immutable.
+  late final List<Paint> _shadowPaints = <Paint>[
+    for (final BoxShadow s in decoration.shadows) s.toPaint(),
+  ];
+
   @override
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
     final Size? size = configuration.size;
@@ -319,10 +356,12 @@ class _LineTabIndicatorPainter extends BoxPainter {
       offset & size,
       configuration.textDirection,
     );
-    for (final BoxShadow shadow in decoration.shadows) {
+    final List<BoxShadow> shadows = decoration.shadows;
+    for (int i = 0; i < shadows.length; i++) {
+      final BoxShadow shadow = shadows[i];
       canvas.drawRRect(
         rrect.shift(shadow.offset).inflate(shadow.spreadRadius),
-        shadow.toPaint(),
+        _shadowPaints[i],
       );
     }
     canvas.drawRRect(
