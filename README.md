@@ -3,7 +3,11 @@
 [![pub package](https://img.shields.io/pub/v/indicator_tab_bar.svg)](https://pub.dev/packages/indicator_tab_bar)
 [![pub points](https://img.shields.io/pub/points/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar/score)
 [![CI](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/CtrlAltDevelop/indicator_tab_bar/blob/main/LICENSE)
+[![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![pub likes](https://img.shields.io/pub/likes/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar)
+[![Dart](https://img.shields.io/badge/dart-%5E3.12.0-0175C2?logo=dart&logoColor=white)](https://dart.dev)
+[![Flutter](https://img.shields.io/badge/flutter-%E2%89%A53.44.0-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/indicator_tab_bar)](https://github.com/CtrlAltDevelop/indicator_tab_bar/commits/main)
 [![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdevelop.github.io/indicator_tab_bar/)
 
 A tab indicator that draws a **short bar of a fixed width** under the tab
@@ -27,7 +31,7 @@ Or add it to `pubspec.yaml` yourself — it is a runtime dependency:
 
 ```yaml
 dependencies:
-  indicator_tab_bar: ">=1.2.1 <2.0.0"
+  indicator_tab_bar: ">=1.4.0 <2.0.0"
 ```
 
 Requires Flutter 3.44.0 or newer, and so Dart 3.12.0 or newer — that is the
@@ -71,6 +75,7 @@ bar gets one that overhangs it evenly on both sides.
 | `gradient` | fills it in place of `color` — see below — default `null` |
 | `strokeWidth` | its height — default `3` |
 | `indicatorWidth` | its width, independent of the tab — default `50` |
+| `widthFactor` | when set, the bar's width as a fraction of the tab's, in place of `indicatorWidth` — default `null` |
 | `radius` | its corner radius, clamped to `strokeWidth / 2` — default `0`, square ends |
 | `alignment` | where it sits in the tab — default `Alignment.bottomCenter` |
 | `insets` | deflates the rect it is aligned within — default `EdgeInsets.zero` |
@@ -212,6 +217,16 @@ regenerated whenever the package changes:
 cd example && flutter test --update-goldens test/screenshots_test.dart
 ```
 
+## Development
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+```
+
+Issues: <https://github.com/CtrlAltDevelop/indicator_tab_bar/issues>
+
 ## Licence
 
-MIT — see [LICENSE](LICENSE).
+AGPL-3.0-only — see [LICENSE](LICENSE).

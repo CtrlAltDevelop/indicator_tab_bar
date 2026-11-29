@@ -805,6 +805,40 @@ void main() {
       expect(path.getBounds(), const Rect.fromLTWH(40, 36, 20, 4));
     });
   });
+
+  group('widthFactor', () {
+    const LineTabIndicator half = LineTabIndicator(
+      color: Color(0xFF000000),
+      strokeWidth: 4,
+      indicatorWidth: 20,
+      widthFactor: 0.5,
+    );
+
+    test('sizes the bar from the tab width, not indicatorWidth', () {
+      final Path path = half.getClipPath(
+        const Rect.fromLTWH(0, 0, 100, 40),
+        TextDirection.ltr,
+      );
+      expect(path.getBounds(), const Rect.fromLTWH(25, 36, 50, 4));
+    });
+
+    test('takes part in equality, copyWith and lerp', () {
+      expect(half, half.copyWith());
+      expect(half == half.copyWith(widthFactor: 0.6), isFalse);
+      final LineTabIndicator mid = LineTabIndicator.lerp(
+        half,
+        half.copyWith(widthFactor: 1),
+        0.5,
+      )!;
+      expect(mid.widthFactor, 0.75);
+    });
+
+    test('lerp against a null factor switches at the midpoint', () {
+      const LineTabIndicator fixed = LineTabIndicator(color: Color(0xFF000000));
+      expect(LineTabIndicator.lerp(half, fixed, 0.25)!.widthFactor, 0.5);
+      expect(LineTabIndicator.lerp(half, fixed, 0.75)!.widthFactor, isNull);
+    });
+  });
 }
 
 /// A canvas that keeps the rounded rects painted through it, and their fills.
