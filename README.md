@@ -206,6 +206,10 @@ it, live controls for every field — the three metrics, the inset, the placemen
 and the gradient — and a `CustomScrollView` whose body sliver is swapped per
 tab.
 
+**[Try it in the browser →](https://ctrlaltdevelop.github.io/indicator_tab_bar/)**
+The live demo is the same app, built for the web and redeployed whenever `main`
+changes.
+
 ```bash
 cd example && flutter run
 ```
