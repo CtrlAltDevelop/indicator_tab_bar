@@ -3,7 +3,7 @@
 [![pub package](https://img.shields.io/pub/v/indicator_tab_bar.svg)](https://pub.dev/packages/indicator_tab_bar)
 [![pub points](https://img.shields.io/pub/points/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar/score)
 [![CI](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml)
-[![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
 [![pub likes](https://img.shields.io/pub/likes/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar)
 [![Dart](https://img.shields.io/badge/dart-%5E3.12.0-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Flutter](https://img.shields.io/badge/flutter-%E2%89%A53.44.0-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
@@ -233,4 +233,4 @@ Issues: <https://github.com/CtrlAltDevelop/indicator_tab_bar/issues>
 
 ## Licence
 
-AGPL-3.0-only — see [LICENSE](LICENSE).
+BSD-3-Clause — see [LICENSE](LICENSE).

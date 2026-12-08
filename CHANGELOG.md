@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Licensed under BSD-3-Clause. Requires a newer Dart SDK and Flutter; dependencies upgraded. No change to the public API.
+
 ## 1.4.0
 
 - `LineTabIndicator.widthFactor` — sizes the bar as a fraction of the tab's
