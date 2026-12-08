@@ -2,7 +2,7 @@
 
 [![pub package](https://img.shields.io/pub/v/indicator_tab_bar.svg)](https://pub.dev/packages/indicator_tab_bar)
 [![pub points](https://img.shields.io/pub/points/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar/score)
-[![CI](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml)
+[![CI](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml/badge.svg?branch=develop&event=pull_request)](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml)
 [![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
 [![pub likes](https://img.shields.io/pub/likes/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar)
 [![Dart](https://img.shields.io/badge/dart-%5E3.12.0-0175C2?logo=dart&logoColor=white)](https://dart.dev)
