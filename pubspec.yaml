@@ -16,8 +16,8 @@ topics:
   - widget
 
 environment:
-  sdk: ^3.14.0
-  flutter: ">=3.50.0"
+  sdk: ^3.14.3
+  flutter: ">=3.50.3"
 
 # Only `flutter/widgets.dart` is used — no Material import — so the package
 # works both with `package:flutter/material.dart` and with the `material_ui`
@@ -43,3 +43,8 @@ screenshots:
       The sliver switcher half way through a fade, the incoming list ghosted in
       under a pinned sliver app bar.
     path: screenshots/sliver_switcher.png
+
+# Forced to latest: pinned by the Flutter SDK.
+dependency_overrides:
+  material_color_utilities: ^0.13.1
+  test_api: ^0.7.16
