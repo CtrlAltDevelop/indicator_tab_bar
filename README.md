@@ -33,7 +33,7 @@ Or add it to `pubspec.yaml` yourself — it is a runtime dependency:
 
 ```yaml
 dependencies:
-  indicator_tab_bar: ">=1.4.0 <2.0.0"
+  indicator_tab_bar: ">=1.5.0 <2.0.0"
 ```
 
 Requires Flutter 3.44.0 or newer, and so Dart 3.12.0 or newer — that is the
@@ -151,12 +151,68 @@ LineTabIndicator(
 )
 ```
 
+### Elastic stretch
+
+Give the bar `TabController.animation` and an `elasticStretch`, and it widens
+about its centre while the selection travels between tabs, snapping back when
+it lands. It follows a swipe as well as a tap.
+
+```dart
+LineTabIndicator(
+  color: theme.colorScheme.primary,
+  indicatorWidth: 20,
+  radius: 2,
+  elasticStretch: 1.5, // 1 doubles the width half way across
+  stretchAnimation: controller.animation,
+)
+```
+
+### Outline and attached corners
+
+`outlineColor` with `outlineWidth` strokes the bar over its fill. `attached: true`
+rounds only the corners facing the label, so a bar aligned to the bottom (or
+top) edge looks like it grows out of it.
+
 ### Value semantics
 
 Two indicators with the same fields are `==`, so `TabBar` does not repaint on a
 rebuild that changes nothing, and `Decoration.lerp` interpolates every field —
 alignment, insets and gradient included — so it animates across a theme change.
 A lerp against `null` fades the fill towards transparent without moving the bar.
+
+## `TabBadge`
+
+A count or dot over a tab's label or icon. A null or zero `count` shows nothing;
+above `maxCount` (99) it reads `99+`. The badge hangs over the corner without
+resizing the tab, and is announced as "N new".
+
+```dart
+Tab(child: TabBadge(count: unread, child: const Text('Inbox')))
+Tab(child: TabBadge(dot: true, child: const Text('Alerts')))
+```
+
+## `AutoCenterTab`
+
+`TabBar(isScrollable: true)` only scrolls the selected tab into view. Wrap each
+tab to have it centred instead:
+
+```dart
+TabBar(
+  controller: controller,
+  isScrollable: true,
+  tabs: [
+    for (final (i, label) in labels.indexed)
+      AutoCenterTab(
+        animation: controller.animation!,
+        index: i,
+        child: Tab(text: label),
+      ),
+  ],
+)
+```
+
+The ends of the bar cannot scroll past their edges, so the first and last tabs
+settle as near the middle as the content allows.
 
 ## `SliverAnimatedSwitcher`
 
