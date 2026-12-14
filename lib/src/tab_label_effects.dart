@@ -59,3 +59,45 @@ class TabLabelColor extends StatelessWidget {
     );
   }
 }
+
+/// Scales a tab's label from 1 up to [selectedScale] as it is selected.
+///
+/// Drive it with `TabController.animation`. Scaling is a paint transform, so
+/// the tab does not change size or push its neighbours.
+class TabLabelScale extends StatelessWidget {
+  /// Creates a scale transition for the tab at [index].
+  const TabLabelScale({
+    super.key,
+    required this.animation,
+    required this.index,
+    required this.child,
+    this.selectedScale = 1.15,
+  }) : assert(selectedScale > 0, 'selectedScale must be positive');
+
+  /// The fractional tab index, usually `TabController.animation`.
+  final Animation<double> animation;
+
+  /// The tab this wraps.
+  final int index;
+
+  /// The scale while this tab is selected; unselected tabs are at 1.
+  final double selectedScale;
+
+  /// The label or icon.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (BuildContext context, Widget? child) {
+        final double p = tabProximity(animation.value, index);
+        return Transform.scale(
+          scale: 1.0 + (selectedScale - 1.0) * p,
+          child: child,
+        );
+      },
+    );
+  }
+}
