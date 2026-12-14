@@ -59,6 +59,7 @@ class LineTabIndicator extends Decoration {
     this.backgroundColor,
     this.backgroundRadius = 0.0,
     this.backgroundInsets = EdgeInsets.zero,
+    this.trackColor,
   }) : assert(strokeWidth >= 0, 'strokeWidth must not be negative'),
        assert(indicatorWidth >= 0, 'indicatorWidth must not be negative'),
        assert(radius >= 0, 'radius must not be negative'),
@@ -91,6 +92,7 @@ class LineTabIndicator extends Decoration {
     this.backgroundColor,
     this.backgroundRadius = 0.0,
     this.backgroundInsets = EdgeInsets.zero,
+    this.trackColor,
   }) : color = const Color(0x00000000),
        assert(strokeWidth >= 0, 'strokeWidth must not be negative'),
        assert(indicatorWidth >= 0, 'indicatorWidth must not be negative'),
@@ -199,6 +201,10 @@ class LineTabIndicator extends Decoration {
   /// Deflates the tab rect the background pill fills.
   final EdgeInsetsGeometry backgroundInsets;
 
+  /// The colour of a track the bar slides along: the same bar, but as wide as
+  /// the tab inside [insets], drawn beneath it. Null for none.
+  final Color? trackColor;
+
   /// This indicator with the given fields replaced.
   ///
   /// Passing null keeps the current value, so this cannot clear [color] or
@@ -221,6 +227,7 @@ class LineTabIndicator extends Decoration {
     Color? backgroundColor,
     double? backgroundRadius,
     EdgeInsetsGeometry? backgroundInsets,
+    Color? trackColor,
   }) {
     return LineTabIndicator(
       color: color ?? this.color,
@@ -240,6 +247,7 @@ class LineTabIndicator extends Decoration {
       backgroundColor: backgroundColor ?? this.backgroundColor,
       backgroundRadius: backgroundRadius ?? this.backgroundRadius,
       backgroundInsets: backgroundInsets ?? this.backgroundInsets,
+      trackColor: trackColor ?? this.trackColor,
     );
   }
 
@@ -284,6 +292,7 @@ class LineTabIndicator extends Decoration {
         b.backgroundInsets,
         t,
       )!,
+      trackColor: Color.lerp(a.trackColor, b.trackColor, t),
     );
   }
 
@@ -309,6 +318,9 @@ class LineTabIndicator extends Decoration {
       backgroundColor: backgroundColor == null
           ? null
           : Color.lerp(null, backgroundColor, factor),
+      trackColor: trackColor == null
+          ? null
+          : Color.lerp(null, trackColor, factor),
       // `BoxShadow.scale` scales the geometry; a fade scales the colour.
       shadows: <BoxShadow>[
         for (final BoxShadow s in shadows)
@@ -354,13 +366,21 @@ class LineTabIndicator extends Decoration {
   /// [textDirection] resolves both; it only matters for the directional forms
   /// of either, and falls back to [TextDirection.ltr] when a caller has none
   /// to give.
-  RRect _rrectFor(Rect rect, TextDirection? textDirection) {
+  RRect _rrectFor(
+    Rect rect,
+    TextDirection? textDirection, {
+    bool fullWidth = false,
+  }) {
     final TextDirection direction = textDirection ?? TextDirection.ltr;
     final Rect bar = alignment
         .resolve(direction)
         .inscribe(
           Size(
-            widthFactor == null ? indicatorWidth : rect.width * widthFactor!,
+            fullWidth
+                ? insets.resolve(direction).deflateRect(rect).width
+                : widthFactor == null
+                ? indicatorWidth
+                : rect.width * widthFactor!,
             strokeWidth,
           ),
           insets.resolve(direction).deflateRect(rect),
@@ -420,7 +440,8 @@ class LineTabIndicator extends Decoration {
         other.attached == attached &&
         other.backgroundColor == backgroundColor &&
         other.backgroundRadius == backgroundRadius &&
-        other.backgroundInsets == backgroundInsets;
+        other.backgroundInsets == backgroundInsets &&
+        other.trackColor == trackColor;
   }
 
   @override
@@ -442,6 +463,7 @@ class LineTabIndicator extends Decoration {
     backgroundColor,
     backgroundRadius,
     backgroundInsets,
+    trackColor,
   );
 
   @override
@@ -489,6 +511,9 @@ class LineTabIndicator extends Decoration {
 class _LineTabIndicatorPainter extends BoxPainter {
   _LineTabIndicatorPainter(this.decoration)
     : _outlinePaint = _outlineFor(decoration),
+      _trackPaint = decoration.trackColor == null
+          ? null
+          : (Paint()..color = decoration.trackColor!),
       _backgroundPaint = decoration.backgroundColor == null
           ? null
           : (Paint()..color = decoration.backgroundColor!);
@@ -509,6 +534,7 @@ class _LineTabIndicatorPainter extends BoxPainter {
 
   final Paint? _outlinePaint;
   final Paint? _backgroundPaint;
+  final Paint? _trackPaint;
 
   /// One paint per shadow, built once: `BoxShadow.toPaint` allocates a `Paint`
   /// and a `MaskFilter` on every call, and the decoration is immutable.
@@ -552,6 +578,18 @@ class _LineTabIndicatorPainter extends BoxPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(tab, Radius.circular(r)),
         _backgroundPaint,
+      );
+    }
+    if (_trackPaint != null) {
+      canvas.drawRRect(
+        decoration
+            ._rrectFor(
+              Offset.zero & size,
+              configuration.textDirection,
+              fullWidth: true,
+            )
+            .shift(offset),
+        _trackPaint,
       );
     }
     final RRect rrect = decoration._stretched(
