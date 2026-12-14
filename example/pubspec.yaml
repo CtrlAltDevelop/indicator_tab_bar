@@ -4,8 +4,7 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.14.0
-  flutter: ">=3.50.0"
+  sdk: ^3.14.3
 
 # The indicator imports no Material, so it takes `material_ui` here and
 # `package:flutter/material.dart` alike.
@@ -14,7 +13,7 @@ dependencies:
     sdk: flutter
   indicator_tab_bar:
     path: ../
-  material_ui: ">=1.0.0 <2.0.0"
+  material_ui: ^1.13.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0

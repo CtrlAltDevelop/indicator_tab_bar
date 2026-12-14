@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.5.0
+
+- `LineTabIndicator.elasticStretch` and `stretchAnimation` — the bar stretches
+  about its centre while the selection moves between tabs (pass
+  `controller.animation`), and snaps back on arrival; follows swipes.
+- `LineTabIndicator.outlineColor` and `outlineWidth` — a stroke around the bar.
+- `LineTabIndicator.attached` — rounds only the corners facing the label, so
+  the bar grows out of the tab's edge (top or bottom alignment).
+- `LineTabIndicator.backgroundColor`, `backgroundRadius` and `backgroundInsets` —
+  a pill behind the selected tab, under the bar.
+- `LineTabIndicator.trackColor` — a full-width track drawn beneath the bar.
+- `TabLabelColor` — smoothly blends a tab's label and icon colour between
+  selected and unselected as the selection moves.
+- `TabLabelScale` — enlarges the selected tab's label, animated with the selection.
+- `TabBadge` — a count (capped at `99+`) or dot badge over a tab's label or icon.
+- `AutoCenterTab` — scrolls a scrollable `TabBar` so the selected tab is centred.
+- Performance: the painter resolves the bar's alignment, insets and corner
+  clamping once per size and direction, not on every paint.
+- All additions are optional; the existing API is unchanged.
+
 ## 1.4.1
 
 - Licensed under BSD-3-Clause. Requires a newer Dart SDK and Flutter; dependencies upgraded. No change to the public API.

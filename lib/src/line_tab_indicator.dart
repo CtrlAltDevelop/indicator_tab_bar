@@ -51,13 +51,25 @@ class LineTabIndicator extends Decoration {
     this.alignment = Alignment.bottomCenter,
     this.insets = EdgeInsets.zero,
     this.shadows = const <BoxShadow>[],
+    this.elasticStretch = 0.0,
+    this.stretchAnimation,
+    this.outlineColor,
+    this.outlineWidth = 0.0,
+    this.attached = false,
+    this.backgroundColor,
+    this.backgroundRadius = 0.0,
+    this.backgroundInsets = EdgeInsets.zero,
+    this.trackColor,
   }) : assert(strokeWidth >= 0, 'strokeWidth must not be negative'),
        assert(indicatorWidth >= 0, 'indicatorWidth must not be negative'),
        assert(radius >= 0, 'radius must not be negative'),
        assert(
          widthFactor == null || widthFactor >= 0,
          'widthFactor must not be negative',
-       );
+       ),
+       assert(elasticStretch >= 0, 'elasticStretch must not be negative'),
+       assert(outlineWidth >= 0, 'outlineWidth must not be negative'),
+       assert(backgroundRadius >= 0, 'backgroundRadius must not be negative');
 
   /// Creates a fixed-width tab indicator filled with [gradient].
   ///
@@ -72,6 +84,15 @@ class LineTabIndicator extends Decoration {
     this.alignment = Alignment.bottomCenter,
     this.insets = EdgeInsets.zero,
     this.shadows = const <BoxShadow>[],
+    this.elasticStretch = 0.0,
+    this.stretchAnimation,
+    this.outlineColor,
+    this.outlineWidth = 0.0,
+    this.attached = false,
+    this.backgroundColor,
+    this.backgroundRadius = 0.0,
+    this.backgroundInsets = EdgeInsets.zero,
+    this.trackColor,
   }) : color = const Color(0x00000000),
        assert(strokeWidth >= 0, 'strokeWidth must not be negative'),
        assert(indicatorWidth >= 0, 'indicatorWidth must not be negative'),
@@ -79,7 +100,10 @@ class LineTabIndicator extends Decoration {
        assert(
          widthFactor == null || widthFactor >= 0,
          'widthFactor must not be negative',
-       );
+       ),
+       assert(elasticStretch >= 0, 'elasticStretch must not be negative'),
+       assert(outlineWidth >= 0, 'outlineWidth must not be negative'),
+       assert(backgroundRadius >= 0, 'backgroundRadius must not be negative');
 
   /// The colour the bar is filled with.
   ///
@@ -135,6 +159,52 @@ class LineTabIndicator extends Decoration {
   /// shadow follows the bar's shape, [radius] included, and fades with it.
   final List<BoxShadow> shadows;
 
+  /// How far the bar stretches while the selection moves between two tabs, as
+  /// a fraction of its width: `1` doubles it half way across.
+  ///
+  /// `0` — the default — keeps the bar one width throughout. It only has an
+  /// effect together with [stretchAnimation].
+  final double elasticStretch;
+
+  /// The animation that tells the bar how far between two tabs the selection
+  /// is — `TabController.animation`, whose value is the fractional tab index.
+  ///
+  /// The bar is at its normal width on whole values and its widest half way
+  /// between them, so it stretches on the way out and snaps back on arrival,
+  /// following a swipe as well as a tap. `TabBar` already repaints on that
+  /// animation, so nothing is listened to here. Not part of a lerp: the result
+  /// keeps this one's, falling back to the other side's.
+  final Animation<double>? stretchAnimation;
+
+  /// The colour of a line drawn around the bar, over its fill; null for none.
+  final Color? outlineColor;
+
+  /// The width of the [outlineColor] line, in logical pixels. `0` draws none.
+  final double outlineWidth;
+
+  /// Rounds only the corners that face the label: the top two of a bar aligned
+  /// to the bottom, the bottom two of one aligned to the top.
+  ///
+  /// The corners on the tab's edge stay square, so the bar reads as growing out
+  /// of that edge. A bar aligned to the vertical middle rounds all four. Has no
+  /// effect while [radius] is `0`.
+  final bool attached;
+
+  /// The fill of a pill drawn behind the bar, over the whole tab; null for none.
+  ///
+  /// It makes the indicator two layers: this background, then the bar on top.
+  final Color? backgroundColor;
+
+  /// The corner radius of the background pill, clamped to half its shorter side.
+  final double backgroundRadius;
+
+  /// Deflates the tab rect the background pill fills.
+  final EdgeInsetsGeometry backgroundInsets;
+
+  /// The colour of a track the bar slides along: the same bar, but as wide as
+  /// the tab inside [insets], drawn beneath it. Null for none.
+  final Color? trackColor;
+
   /// This indicator with the given fields replaced.
   ///
   /// Passing null keeps the current value, so this cannot clear [color] or
@@ -149,6 +219,15 @@ class LineTabIndicator extends Decoration {
     AlignmentGeometry? alignment,
     EdgeInsetsGeometry? insets,
     List<BoxShadow>? shadows,
+    double? elasticStretch,
+    Animation<double>? stretchAnimation,
+    Color? outlineColor,
+    double? outlineWidth,
+    bool? attached,
+    Color? backgroundColor,
+    double? backgroundRadius,
+    EdgeInsetsGeometry? backgroundInsets,
+    Color? trackColor,
   }) {
     return LineTabIndicator(
       color: color ?? this.color,
@@ -160,6 +239,15 @@ class LineTabIndicator extends Decoration {
       alignment: alignment ?? this.alignment,
       insets: insets ?? this.insets,
       shadows: shadows ?? this.shadows,
+      elasticStretch: elasticStretch ?? this.elasticStretch,
+      stretchAnimation: stretchAnimation ?? this.stretchAnimation,
+      outlineColor: outlineColor ?? this.outlineColor,
+      outlineWidth: outlineWidth ?? this.outlineWidth,
+      attached: attached ?? this.attached,
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      backgroundRadius: backgroundRadius ?? this.backgroundRadius,
+      backgroundInsets: backgroundInsets ?? this.backgroundInsets,
+      trackColor: trackColor ?? this.trackColor,
     );
   }
 
@@ -188,6 +276,23 @@ class LineTabIndicator extends Decoration {
       alignment: AlignmentGeometry.lerp(a.alignment, b.alignment, t)!,
       insets: EdgeInsetsGeometry.lerp(a.insets, b.insets, t)!,
       shadows: BoxShadow.lerpList(a.shadows, b.shadows, t)!,
+      elasticStretch: _lerpNonNegative(a.elasticStretch, b.elasticStretch, t),
+      stretchAnimation: a.stretchAnimation ?? b.stretchAnimation,
+      outlineColor: Color.lerp(a.outlineColor, b.outlineColor, t),
+      outlineWidth: _lerpNonNegative(a.outlineWidth, b.outlineWidth, t),
+      attached: t < 0.5 ? a.attached : b.attached,
+      backgroundColor: Color.lerp(a.backgroundColor, b.backgroundColor, t),
+      backgroundRadius: _lerpNonNegative(
+        a.backgroundRadius,
+        b.backgroundRadius,
+        t,
+      ),
+      backgroundInsets: EdgeInsetsGeometry.lerp(
+        a.backgroundInsets,
+        b.backgroundInsets,
+        t,
+      )!,
+      trackColor: Color.lerp(a.trackColor, b.trackColor, t),
     );
   }
 
@@ -207,6 +312,15 @@ class LineTabIndicator extends Decoration {
     return copyWith(
       color: Color.lerp(null, color, factor),
       gradient: gradient?.scale(factor),
+      outlineColor: outlineColor == null
+          ? null
+          : Color.lerp(null, outlineColor, factor),
+      backgroundColor: backgroundColor == null
+          ? null
+          : Color.lerp(null, backgroundColor, factor),
+      trackColor: trackColor == null
+          ? null
+          : Color.lerp(null, trackColor, factor),
       // `BoxShadow.scale` scales the geometry; a fade scales the colour.
       shadows: <BoxShadow>[
         for (final BoxShadow s in shadows)
@@ -252,20 +366,57 @@ class LineTabIndicator extends Decoration {
   /// [textDirection] resolves both; it only matters for the directional forms
   /// of either, and falls back to [TextDirection.ltr] when a caller has none
   /// to give.
-  RRect _rrectFor(Rect rect, TextDirection? textDirection) {
+  RRect _rrectFor(
+    Rect rect,
+    TextDirection? textDirection, {
+    bool fullWidth = false,
+  }) {
     final TextDirection direction = textDirection ?? TextDirection.ltr;
     final Rect bar = alignment
         .resolve(direction)
         .inscribe(
           Size(
-            widthFactor == null ? indicatorWidth : rect.width * widthFactor!,
+            fullWidth
+                ? insets.resolve(direction).deflateRect(rect).width
+                : widthFactor == null
+                ? indicatorWidth
+                : rect.width * widthFactor!,
             strokeWidth,
           ),
           insets.resolve(direction).deflateRect(rect),
         );
-    return RRect.fromRectAndRadius(
+    final Radius corner = Radius.circular(radius.clamp(0.0, strokeWidth / 2));
+    final double y = alignment.resolve(direction).y;
+    // Square the corners that sit on the tab's edge; none when centred.
+    final Radius top = attached && y < 0 ? Radius.zero : corner;
+    final Radius bottom = attached && y > 0 ? Radius.zero : corner;
+    return RRect.fromRectAndCorners(
       bar,
-      Radius.circular(radius.clamp(0.0, strokeWidth / 2)),
+      topLeft: top,
+      topRight: top,
+      bottomLeft: bottom,
+      bottomRight: bottom,
+    );
+  }
+
+  /// [bar] widened about its centre by the current stretch, or [bar] itself
+  /// when there is nothing to stretch.
+  RRect _stretched(RRect bar) {
+    final Animation<double>? animation = stretchAnimation;
+    if (animation == null || elasticStretch == 0) return bar;
+    final double value = animation.value;
+    final double phase = value - value.floorToDouble();
+    final double extra =
+        bar.width * elasticStretch * math.sin(math.pi * phase) / 2;
+    return RRect.fromLTRBAndCorners(
+      bar.left - extra,
+      bar.top,
+      bar.right + extra,
+      bar.bottom,
+      topLeft: bar.tlRadius,
+      topRight: bar.trRadius,
+      bottomLeft: bar.blRadius,
+      bottomRight: bar.brRadius,
     );
   }
 
@@ -281,7 +432,16 @@ class LineTabIndicator extends Decoration {
         other.radius == radius &&
         other.alignment == alignment &&
         other.insets == insets &&
-        listEquals(other.shadows, shadows);
+        listEquals(other.shadows, shadows) &&
+        other.elasticStretch == elasticStretch &&
+        other.stretchAnimation == stretchAnimation &&
+        other.outlineColor == outlineColor &&
+        other.outlineWidth == outlineWidth &&
+        other.attached == attached &&
+        other.backgroundColor == backgroundColor &&
+        other.backgroundRadius == backgroundRadius &&
+        other.backgroundInsets == backgroundInsets &&
+        other.trackColor == trackColor;
   }
 
   @override
@@ -295,6 +455,15 @@ class LineTabIndicator extends Decoration {
     alignment,
     insets,
     Object.hashAll(shadows),
+    elasticStretch,
+    stretchAnimation,
+    outlineColor,
+    outlineWidth,
+    attached,
+    backgroundColor,
+    backgroundRadius,
+    backgroundInsets,
+    trackColor,
   );
 
   @override
@@ -325,12 +494,29 @@ class LineTabIndicator extends Decoration {
           defaultValue: EdgeInsets.zero,
         ),
       )
-      ..add(IterableProperty<BoxShadow>('shadows', shadows, ifEmpty: null));
+      ..add(IterableProperty<BoxShadow>('shadows', shadows, ifEmpty: null))
+      ..add(DoubleProperty('elasticStretch', elasticStretch, defaultValue: 0.0))
+      ..add(ColorProperty('outlineColor', outlineColor, defaultValue: null))
+      ..add(DoubleProperty('outlineWidth', outlineWidth, defaultValue: 0.0))
+      ..add(FlagProperty('attached', value: attached, ifTrue: 'attached'))
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
+        DoubleProperty('backgroundRadius', backgroundRadius, defaultValue: 0.0),
+      );
   }
 }
 
 class _LineTabIndicatorPainter extends BoxPainter {
-  _LineTabIndicatorPainter(this.decoration);
+  _LineTabIndicatorPainter(this.decoration)
+    : _outlinePaint = _outlineFor(decoration),
+      _trackPaint = decoration.trackColor == null
+          ? null
+          : (Paint()..color = decoration.trackColor!),
+      _backgroundPaint = decoration.backgroundColor == null
+          ? null
+          : (Paint()..color = decoration.backgroundColor!);
 
   final LineTabIndicator decoration;
 
@@ -339,11 +525,40 @@ class _LineTabIndicatorPainter extends BoxPainter {
   TextDirection? _shadedDirection;
   Paint? _paint;
 
+  /// The bar at the origin for the size and direction last painted. Alignment,
+  /// insets and clamping resolve the same way every frame a tab is dragged
+  /// over, so they are done once per size and the result shifted by the offset.
+  Size? _barSize;
+  TextDirection? _barDirection;
+  RRect? _bar;
+
+  final Paint? _outlinePaint;
+  final Paint? _backgroundPaint;
+  final Paint? _trackPaint;
+
   /// One paint per shadow, built once: `BoxShadow.toPaint` allocates a `Paint`
   /// and a `MaskFilter` on every call, and the decoration is immutable.
   late final List<Paint> _shadowPaints = <Paint>[
     for (final BoxShadow s in decoration.shadows) s.toPaint(),
   ];
+
+  static Paint? _outlineFor(LineTabIndicator decoration) {
+    final Color? color = decoration.outlineColor;
+    if (color == null || decoration.outlineWidth <= 0) return null;
+    return Paint()
+      ..style = PaintingStyle.stroke
+      ..color = color
+      ..strokeWidth = decoration.outlineWidth;
+  }
+
+  RRect _barAt(Size size, TextDirection? direction) {
+    if (_bar == null || _barSize != size || _barDirection != direction) {
+      _barSize = size;
+      _barDirection = direction;
+      _bar = decoration._rrectFor(Offset.zero & size, direction);
+    }
+    return _bar!;
+  }
 
   @override
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
@@ -352,9 +567,33 @@ class _LineTabIndicatorPainter extends BoxPainter {
     // `ImageConfiguration.size` is nullable for decorations painted elsewhere.
     if (size == null) return;
 
-    final RRect rrect = decoration._rrectFor(
-      offset & size,
-      configuration.textDirection,
+    if (_backgroundPaint != null) {
+      final Rect tab = decoration.backgroundInsets
+          .resolve(configuration.textDirection ?? TextDirection.ltr)
+          .deflateRect(offset & size);
+      final double r = decoration.backgroundRadius.clamp(
+        0.0,
+        math.min(tab.width, tab.height) / 2,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(tab, Radius.circular(r)),
+        _backgroundPaint,
+      );
+    }
+    if (_trackPaint != null) {
+      canvas.drawRRect(
+        decoration
+            ._rrectFor(
+              Offset.zero & size,
+              configuration.textDirection,
+              fullWidth: true,
+            )
+            .shift(offset),
+        _trackPaint,
+      );
+    }
+    final RRect rrect = decoration._stretched(
+      _barAt(size, configuration.textDirection).shift(offset),
     );
     final List<BoxShadow> shadows = decoration.shadows;
     for (int i = 0; i < shadows.length; i++) {
@@ -368,6 +607,7 @@ class _LineTabIndicatorPainter extends BoxPainter {
       rrect,
       _paintFor(rrect.outerRect, configuration.textDirection),
     );
+    if (_outlinePaint != null) canvas.drawRRect(rrect, _outlinePaint);
   }
 
   @override
