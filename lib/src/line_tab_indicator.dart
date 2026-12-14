@@ -56,6 +56,9 @@ class LineTabIndicator extends Decoration {
     this.outlineColor,
     this.outlineWidth = 0.0,
     this.attached = false,
+    this.backgroundColor,
+    this.backgroundRadius = 0.0,
+    this.backgroundInsets = EdgeInsets.zero,
   }) : assert(strokeWidth >= 0, 'strokeWidth must not be negative'),
        assert(indicatorWidth >= 0, 'indicatorWidth must not be negative'),
        assert(radius >= 0, 'radius must not be negative'),
@@ -64,7 +67,8 @@ class LineTabIndicator extends Decoration {
          'widthFactor must not be negative',
        ),
        assert(elasticStretch >= 0, 'elasticStretch must not be negative'),
-       assert(outlineWidth >= 0, 'outlineWidth must not be negative');
+       assert(outlineWidth >= 0, 'outlineWidth must not be negative'),
+       assert(backgroundRadius >= 0, 'backgroundRadius must not be negative');
 
   /// Creates a fixed-width tab indicator filled with [gradient].
   ///
@@ -84,6 +88,9 @@ class LineTabIndicator extends Decoration {
     this.outlineColor,
     this.outlineWidth = 0.0,
     this.attached = false,
+    this.backgroundColor,
+    this.backgroundRadius = 0.0,
+    this.backgroundInsets = EdgeInsets.zero,
   }) : color = const Color(0x00000000),
        assert(strokeWidth >= 0, 'strokeWidth must not be negative'),
        assert(indicatorWidth >= 0, 'indicatorWidth must not be negative'),
@@ -93,7 +100,8 @@ class LineTabIndicator extends Decoration {
          'widthFactor must not be negative',
        ),
        assert(elasticStretch >= 0, 'elasticStretch must not be negative'),
-       assert(outlineWidth >= 0, 'outlineWidth must not be negative');
+       assert(outlineWidth >= 0, 'outlineWidth must not be negative'),
+       assert(backgroundRadius >= 0, 'backgroundRadius must not be negative');
 
   /// The colour the bar is filled with.
   ///
@@ -180,6 +188,17 @@ class LineTabIndicator extends Decoration {
   /// effect while [radius] is `0`.
   final bool attached;
 
+  /// The fill of a pill drawn behind the bar, over the whole tab; null for none.
+  ///
+  /// It makes the indicator two layers: this background, then the bar on top.
+  final Color? backgroundColor;
+
+  /// The corner radius of the background pill, clamped to half its shorter side.
+  final double backgroundRadius;
+
+  /// Deflates the tab rect the background pill fills.
+  final EdgeInsetsGeometry backgroundInsets;
+
   /// This indicator with the given fields replaced.
   ///
   /// Passing null keeps the current value, so this cannot clear [color] or
@@ -199,6 +218,9 @@ class LineTabIndicator extends Decoration {
     Color? outlineColor,
     double? outlineWidth,
     bool? attached,
+    Color? backgroundColor,
+    double? backgroundRadius,
+    EdgeInsetsGeometry? backgroundInsets,
   }) {
     return LineTabIndicator(
       color: color ?? this.color,
@@ -215,6 +237,9 @@ class LineTabIndicator extends Decoration {
       outlineColor: outlineColor ?? this.outlineColor,
       outlineWidth: outlineWidth ?? this.outlineWidth,
       attached: attached ?? this.attached,
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      backgroundRadius: backgroundRadius ?? this.backgroundRadius,
+      backgroundInsets: backgroundInsets ?? this.backgroundInsets,
     );
   }
 
@@ -248,6 +273,17 @@ class LineTabIndicator extends Decoration {
       outlineColor: Color.lerp(a.outlineColor, b.outlineColor, t),
       outlineWidth: _lerpNonNegative(a.outlineWidth, b.outlineWidth, t),
       attached: t < 0.5 ? a.attached : b.attached,
+      backgroundColor: Color.lerp(a.backgroundColor, b.backgroundColor, t),
+      backgroundRadius: _lerpNonNegative(
+        a.backgroundRadius,
+        b.backgroundRadius,
+        t,
+      ),
+      backgroundInsets: EdgeInsetsGeometry.lerp(
+        a.backgroundInsets,
+        b.backgroundInsets,
+        t,
+      )!,
     );
   }
 
@@ -270,6 +306,9 @@ class LineTabIndicator extends Decoration {
       outlineColor: outlineColor == null
           ? null
           : Color.lerp(null, outlineColor, factor),
+      backgroundColor: backgroundColor == null
+          ? null
+          : Color.lerp(null, backgroundColor, factor),
       // `BoxShadow.scale` scales the geometry; a fade scales the colour.
       shadows: <BoxShadow>[
         for (final BoxShadow s in shadows)
@@ -378,7 +417,10 @@ class LineTabIndicator extends Decoration {
         other.stretchAnimation == stretchAnimation &&
         other.outlineColor == outlineColor &&
         other.outlineWidth == outlineWidth &&
-        other.attached == attached;
+        other.attached == attached &&
+        other.backgroundColor == backgroundColor &&
+        other.backgroundRadius == backgroundRadius &&
+        other.backgroundInsets == backgroundInsets;
   }
 
   @override
@@ -397,6 +439,9 @@ class LineTabIndicator extends Decoration {
     outlineColor,
     outlineWidth,
     attached,
+    backgroundColor,
+    backgroundRadius,
+    backgroundInsets,
   );
 
   @override
@@ -431,13 +476,22 @@ class LineTabIndicator extends Decoration {
       ..add(DoubleProperty('elasticStretch', elasticStretch, defaultValue: 0.0))
       ..add(ColorProperty('outlineColor', outlineColor, defaultValue: null))
       ..add(DoubleProperty('outlineWidth', outlineWidth, defaultValue: 0.0))
-      ..add(FlagProperty('attached', value: attached, ifTrue: 'attached'));
+      ..add(FlagProperty('attached', value: attached, ifTrue: 'attached'))
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
+        DoubleProperty('backgroundRadius', backgroundRadius, defaultValue: 0.0),
+      );
   }
 }
 
 class _LineTabIndicatorPainter extends BoxPainter {
   _LineTabIndicatorPainter(this.decoration)
-    : _outlinePaint = _outlineFor(decoration);
+    : _outlinePaint = _outlineFor(decoration),
+      _backgroundPaint = decoration.backgroundColor == null
+          ? null
+          : (Paint()..color = decoration.backgroundColor!);
 
   final LineTabIndicator decoration;
 
@@ -454,6 +508,7 @@ class _LineTabIndicatorPainter extends BoxPainter {
   RRect? _bar;
 
   final Paint? _outlinePaint;
+  final Paint? _backgroundPaint;
 
   /// One paint per shadow, built once: `BoxShadow.toPaint` allocates a `Paint`
   /// and a `MaskFilter` on every call, and the decoration is immutable.
@@ -486,6 +541,19 @@ class _LineTabIndicatorPainter extends BoxPainter {
     // `ImageConfiguration.size` is nullable for decorations painted elsewhere.
     if (size == null) return;
 
+    if (_backgroundPaint != null) {
+      final Rect tab = decoration.backgroundInsets
+          .resolve(configuration.textDirection ?? TextDirection.ltr)
+          .deflateRect(offset & size);
+      final double r = decoration.backgroundRadius.clamp(
+        0.0,
+        math.min(tab.width, tab.height) / 2,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(tab, Radius.circular(r)),
+        _backgroundPaint,
+      );
+    }
     final RRect rrect = decoration._stretched(
       _barAt(size, configuration.textDirection).shift(offset),
     );
