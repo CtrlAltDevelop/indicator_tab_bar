@@ -3,7 +3,7 @@ description: >-
   A fixed-width tab indicator that underlines the label rather than the tab,
   and a sliver AnimatedSwitcher for cross-fading the body each tab selects.
 version: 1.4.1
-homepage: https://github.com/CtrlAltDevelop
+homepage: https://github.com/CtrlAltDevelop/indicator_tab_bar
 repository: https://github.com/CtrlAltDevelop/indicator_tab_bar
 documentation: https://ctrlaltdevelop.github.io/indicator_tab_bar/
 issue_tracker: https://github.com/CtrlAltDevelop/indicator_tab_bar/issues
@@ -16,8 +16,7 @@ topics:
   - widget
 
 environment:
-  sdk: ^3.14.3
-  flutter: ">=3.50.3"
+  sdk: ^3.12.0
 
 # Only `flutter/widgets.dart` is used — no Material import — so the package
 # works both with `package:flutter/material.dart` and with the `material_ui`
@@ -43,8 +42,3 @@ screenshots:
       The sliver switcher half way through a fade, the incoming list ghosted in
       under a pinned sliver app bar.
     path: screenshots/sliver_switcher.png
-
-# Forced to latest: pinned by the Flutter SDK.
-dependency_overrides:
-  material_color_utilities: ^0.13.1
-  test_api: ^0.7.16
