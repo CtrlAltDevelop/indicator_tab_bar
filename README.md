@@ -1,6 +1,6 @@
 # indicator_tab_bar
 
-**[Try the live demo →](https://ctrlaltdevelop.github.io/indicator_tab_bar/)** — the example app, running in your browser.
+**[Try the live demo →](https://ctrlaltdev.me/indicator_tab_bar/)** — the example app, running in your browser.
 
 [![pub package](https://img.shields.io/pub/v/indicator_tab_bar.svg)](https://pub.dev/packages/indicator_tab_bar)
 [![pub points](https://img.shields.io/pub/points/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar/score)
@@ -10,7 +10,7 @@
 [![Dart](https://img.shields.io/badge/dart-%5E3.12.0-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Flutter](https://img.shields.io/badge/flutter-%E2%89%A53.44.0-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/indicator_tab_bar)](https://github.com/CtrlAltDevelop/indicator_tab_bar/commits/main)
-[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdevelop.github.io/indicator_tab_bar/)
+[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdev.me/indicator_tab_bar/)
 
 A tab indicator that draws a **short bar of a fixed width** under the tab
 instead of one stretched across it, and a **sliver `AnimatedSwitcher`** for
@@ -264,7 +264,7 @@ it, live controls for every field — the three metrics, the inset, the placemen
 and the gradient — and a `CustomScrollView` whose body sliver is swapped per
 tab.
 
-**[Try it in the browser →](https://ctrlaltdevelop.github.io/indicator_tab_bar/)**
+**[Try it in the browser →](https://ctrlaltdev.me/indicator_tab_bar/)**
 The live demo is the same app, built for the web and redeployed whenever `main`
 changes.
 
