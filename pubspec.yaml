@@ -2,10 +2,10 @@ name: indicator_tab_bar
 description: >-
   A fixed-width tab indicator that underlines the label rather than the tab,
   and a sliver AnimatedSwitcher for cross-fading the body each tab selects.
-version: 1.5.0
-homepage: https://github.com/CtrlAltDevelop/indicator_tab_bar
+version: 1.6.0
+homepage: https://ctrlaltdev.me/indicator_tab_bar/
 repository: https://github.com/CtrlAltDevelop/indicator_tab_bar
-documentation: https://ctrlaltdevelop.github.io/indicator_tab_bar/
+documentation: https://ctrlaltdev.me/indicator_tab_bar/
 issue_tracker: https://github.com/CtrlAltDevelop/indicator_tab_bar/issues
 
 topics:

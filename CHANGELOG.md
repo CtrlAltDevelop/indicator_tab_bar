@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.6.0
+
+- `LineTabIndicator.shape` — a `triangle` pointer as well as the bar.
+- `LineTabIndicator.dashLength` and `dashGap` — a segmented bar.
+- `LineTabIndicator.tabColors` — one colour per tab, blended on the move.
+- `LineTabIndicator.minWidth` and `maxWidth` — limits for a `widthFactor` bar.
+- `TabLabelWeight` — animates the label's font weight with the selection.
+- `TabBadge.label`, `position`, `offset` and `duration` — text badges, placement
+  and animated appear, disappear and change.
+- `SliverAnimatedSwitcher.slideFadeTransitionBuilder` — a directional
+  slide-and-fade.
+- `SliverSwipeDetector` — swipe the body to change tabs.
+- Fixed: `AutoCenterTab` ignored the first jump selection, never centred the
+  initially selected tab, and kept a stale selection when `index` or `animation`
+  changed.
+- Behaviour change: `AutoCenterTab` scrolls only the tab bar, no longer the
+  page around it.
+- Behaviour change: a lerp between a gradient bar and a flat one, in either
+  direction, now blends from the flat colour instead of fading and popping.
+- Performance: the painter caches the track's geometry, and `TabLabelColor` and
+  `TabLabelScale` rebuild only when their tab's selection amount changes.
+
 ## 1.5.0
 
 - `LineTabIndicator.elasticStretch` and `stretchAnimation` — the bar stretches

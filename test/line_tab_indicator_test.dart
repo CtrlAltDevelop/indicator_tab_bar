@@ -653,7 +653,17 @@ void main() {
 
       final LineTabIndicator half = LineTabIndicator.lerp(flat, shaded, 0.5)!;
       expect(half.gradient, isNotNull);
-      expect(half.gradient, Gradient.lerp(null, gradient, 0.5));
+      // From the flat colour, not from nothing.
+      expect(
+        half.gradient,
+        Gradient.lerp(
+          LinearGradient(
+            colors: List<Color>.filled(gradient.colors.length, flat.color),
+          ),
+          gradient,
+          0.5,
+        ),
+      );
     });
 
     test('a null side of lerp fades the gradient out, keeping the shape', () {

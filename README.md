@@ -1,16 +1,20 @@
 # indicator_tab_bar
 
-**[Try the live demo →](https://ctrlaltdevelop.github.io/indicator_tab_bar/)** — the example app, running in your browser.
+<p align="center">
+  <a href="https://ctrlaltdev.me/indicator_tab_bar/">
+    <img src="https://img.shields.io/badge/%E2%96%B6_LIVE_DEMO-Try_it_in_your_browser-0175C2?style=for-the-badge&logo=flutter&logoColor=white&labelColor=0F172A" alt="Live demo: try it in your browser" height="44">
+  </a>
+</p>
 
 [![pub package](https://img.shields.io/pub/v/indicator_tab_bar.svg)](https://pub.dev/packages/indicator_tab_bar)
 [![pub points](https://img.shields.io/pub/points/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar/score)
-[![CI](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml/badge.svg?branch=develop&event=pull_request)](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml)
-[![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
-[![pub likes](https://img.shields.io/pub/likes/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar)
-[![Dart](https://img.shields.io/badge/dart-%5E3.12.0-0175C2?logo=dart&logoColor=white)](https://dart.dev)
-[![Flutter](https://img.shields.io/badge/flutter-%E2%89%A53.44.0-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
-[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/indicator_tab_bar)](https://github.com/CtrlAltDevelop/indicator_tab_bar/commits/main)
-[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdevelop.github.io/indicator_tab_bar/)
+[![pub likes](https://img.shields.io/pub/likes/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar/score)
+[![CI](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml?query=branch%3Amain)
+[![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/CtrlAltDevelop/indicator_tab_bar/blob/main/LICENSE)
+[![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdev.me/indicator_tab_bar/)
+[![Dart](https://img.shields.io/badge/Dart-%5E3.12-0175C2?logo=dart&logoColor=white)](https://dart.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-%E2%89%A53.44.0-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/indicator_tab_bar/main)](https://github.com/CtrlAltDevelop/indicator_tab_bar/commits/main)
 
 A tab indicator that draws a **short bar of a fixed width** under the tab
 instead of one stretched across it, and a **sliver `AnimatedSwitcher`** for
@@ -33,7 +37,7 @@ Or add it to `pubspec.yaml` yourself — it is a runtime dependency:
 
 ```yaml
 dependencies:
-  indicator_tab_bar: ">=1.5.0 <2.0.0"
+  indicator_tab_bar: ">=1.6.0 <2.0.0"
 ```
 
 Requires Flutter 3.44.0 or newer, and so Dart 3.12.0 or newer — that is the
@@ -173,6 +177,22 @@ LineTabIndicator(
 rounds only the corners facing the label, so a bar aligned to the bottom (or
 top) edge looks like it grows out of it.
 
+### Shapes, dashes, tab colours and width limits
+
+```dart
+LineTabIndicator(
+  color: theme.colorScheme.primary,
+  shape: LineTabIndicatorShape.triangle, // a pointer towards the label
+  indicatorWidth: 14,
+  strokeWidth: 7,
+)
+```
+
+- `dashLength` and `dashGap`, both above `0`, draw the bar in segments.
+- `tabColors` gives each tab its own colour, blended as the selection moves. It
+  needs `stretchAnimation: controller.animation`.
+- `minWidth` and `maxWidth` clamp a `widthFactor` bar.
+
 ### Value semantics
 
 Two indicators with the same fields are `==`, so `TabBar` does not repaint on a
@@ -189,6 +209,25 @@ resizing the tab, and is announced as "N new".
 ```dart
 Tab(child: TabBadge(count: unread, child: const Text('Inbox')))
 Tab(child: TabBadge(dot: true, child: const Text('Alerts')))
+```
+
+`label: 'NEW'` shows text instead of a number. `position` picks the corner,
+`offset` nudges it (positive `dx` towards the trailing side), and a `duration`
+animates the badge appearing, changing and leaving.
+
+## `TabLabelWeight`
+
+Animates the label's font weight with the selection, alongside `TabLabelColor`
+and `TabLabelScale`:
+
+```dart
+Tab(
+  child: TabLabelWeight(
+    animation: controller.animation!,
+    index: i,
+    child: Text(label),
+  ),
+)
 ```
 
 ## `AutoCenterTab`
@@ -249,6 +288,27 @@ type, as the `SliverList` above does.
 `transitionBuilder` replaces the fade with something else — anything that
 returns a sliver, so `SliverOpacity` and friends, not `FadeTransition`.
 
+To slide in from the side of the chosen tab while fading:
+
+```dart
+transitionBuilder: SliverAnimatedSwitcher.slideFadeTransitionBuilder(
+  forward: index > previousIndex,
+),
+```
+
+### Swiping between tabs
+
+`SliverSwipeDetector` reports horizontal flings over a sliver in a vertical
+`CustomScrollView`; it follows the reading direction.
+
+```dart
+SliverSwipeDetector(
+  onNext: () => controller.animateTo(math.min(controller.index + 1, last)),
+  onPrevious: () => controller.animateTo(math.max(controller.index - 1, 0)),
+  sliver: SliverAnimatedSwitcher(child: body),
+)
+```
+
 ### Only the incoming sliver animates
 
 Slivers cannot be overlaid — there is no sliver `Stack` to hold the old one
@@ -264,7 +324,7 @@ it, live controls for every field — the three metrics, the inset, the placemen
 and the gradient — and a `CustomScrollView` whose body sliver is swapped per
 tab.
 
-**[Try it in the browser →](https://ctrlaltdevelop.github.io/indicator_tab_bar/)**
+**[Try it in the browser →](https://ctrlaltdev.me/indicator_tab_bar/)**
 The live demo is the same app, built for the web and redeployed whenever `main`
 changes.
 

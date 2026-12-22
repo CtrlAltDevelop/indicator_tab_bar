@@ -57,23 +57,30 @@ class AutoCenterTab extends StatefulWidget {
 }
 
 class _AutoCenterTabState extends State<AutoCenterTab> {
-  late bool _selected = _isSelected;
+  late bool _selected;
 
   bool get _isSelected => widget.animation.value.round() == widget.index;
 
   @override
   void initState() {
     super.initState();
+    _selected = _isSelected;
     widget.animation.addListener(_onChange);
+    if (_selected) _centerAfterLayout(Duration.zero);
   }
 
   @override
   void didUpdateWidget(AutoCenterTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.animation != widget.animation) {
+    final bool moved = oldWidget.animation != widget.animation;
+    if (moved) {
       oldWidget.animation.removeListener(_onChange);
       widget.animation.addListener(_onChange);
     }
+    if (!moved && oldWidget.index == widget.index) return;
+    final bool was = _selected;
+    _selected = _isSelected;
+    if (_selected && !was) _centerAfterLayout(widget.duration);
   }
 
   @override
@@ -86,11 +93,28 @@ class _AutoCenterTabState extends State<AutoCenterTab> {
     final bool selected = _isSelected;
     if (selected == _selected) return;
     _selected = selected;
-    if (!selected) return;
-    Scrollable.ensureVisible(
-      context,
+    if (selected) _center(widget.duration);
+  }
+
+  void _centerAfterLayout(Duration duration) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _selected) _center(duration);
+    });
+  }
+
+  /// Scrolls the tab bar alone: `Scrollable.ensureVisible` would move every
+  /// scrolling ancestor, the page under the bar included.
+  void _center(Duration duration) {
+    final ScrollableState? scrollable = Scrollable.maybeOf(context);
+    final RenderObject? tab = context.findRenderObject();
+    if (scrollable == null || tab == null) return;
+    if (axisDirectionToAxis(scrollable.axisDirection) != Axis.horizontal) {
+      return;
+    }
+    scrollable.position.ensureVisible(
+      tab,
       alignment: 0.5,
-      duration: widget.duration,
+      duration: duration,
       curve: widget.curve,
     );
   }
