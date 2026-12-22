@@ -1,16 +1,20 @@
 # indicator_tab_bar
 
-**[Try the live demo →](https://ctrlaltdev.me/indicator_tab_bar/)** — the example app, running in your browser.
+<p align="center">
+  <a href="https://ctrlaltdev.me/indicator_tab_bar/">
+    <img src="https://img.shields.io/badge/%E2%96%B6_LIVE_DEMO-Try_it_in_your_browser-0175C2?style=for-the-badge&logo=flutter&logoColor=white&labelColor=0F172A" alt="Live demo: try it in your browser" height="44">
+  </a>
+</p>
 
 [![pub package](https://img.shields.io/pub/v/indicator_tab_bar.svg)](https://pub.dev/packages/indicator_tab_bar)
 [![pub points](https://img.shields.io/pub/points/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar/score)
-[![CI](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml/badge.svg?branch=develop&event=pull_request)](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml)
-[![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
-[![pub likes](https://img.shields.io/pub/likes/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar)
-[![Dart](https://img.shields.io/badge/dart-%5E3.12.0-0175C2?logo=dart&logoColor=white)](https://dart.dev)
-[![Flutter](https://img.shields.io/badge/flutter-%E2%89%A53.44.0-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
-[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/indicator_tab_bar)](https://github.com/CtrlAltDevelop/indicator_tab_bar/commits/main)
+[![pub likes](https://img.shields.io/pub/likes/indicator_tab_bar)](https://pub.dev/packages/indicator_tab_bar/score)
+[![CI](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CtrlAltDevelop/indicator_tab_bar/actions/workflows/ci.yml?query=branch%3Amain)
+[![license: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](https://github.com/CtrlAltDevelop/indicator_tab_bar/blob/main/LICENSE)
 [![live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ctrlaltdev.me/indicator_tab_bar/)
+[![Dart](https://img.shields.io/badge/Dart-%5E3.12-0175C2?logo=dart&logoColor=white)](https://dart.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-%E2%89%A53.44.0-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/indicator_tab_bar/main)](https://github.com/CtrlAltDevelop/indicator_tab_bar/commits/main)
 
 A tab indicator that draws a **short bar of a fixed width** under the tab
 instead of one stretched across it, and a **sliver `AnimatedSwitcher`** for
