@@ -584,6 +584,7 @@ class _LineTabIndicatorPainter extends BoxPainter {
   Size? _barSize;
   TextDirection? _barDirection;
   RRect? _bar;
+  RRect? _track;
 
   final Paint? _outlinePaint;
   final Paint? _backgroundPaint;
@@ -609,6 +610,13 @@ class _LineTabIndicatorPainter extends BoxPainter {
       _barSize = size;
       _barDirection = direction;
       _bar = decoration._rrectFor(Offset.zero & size, direction);
+      _track = _trackPaint == null
+          ? null
+          : decoration._rrectFor(
+              Offset.zero & size,
+              direction,
+              fullWidth: true,
+            );
     }
     return _bar!;
   }
@@ -633,21 +641,11 @@ class _LineTabIndicatorPainter extends BoxPainter {
         _backgroundPaint,
       );
     }
+    final RRect bar = _barAt(size, configuration.textDirection);
     if (_trackPaint != null) {
-      canvas.drawRRect(
-        decoration
-            ._rrectFor(
-              Offset.zero & size,
-              configuration.textDirection,
-              fullWidth: true,
-            )
-            .shift(offset),
-        _trackPaint,
-      );
+      canvas.drawRRect(_track!.shift(offset), _trackPaint);
     }
-    final RRect rrect = decoration._stretched(
-      _barAt(size, configuration.textDirection).shift(offset),
-    );
+    final RRect rrect = decoration._stretched(bar.shift(offset));
     final List<BoxShadow> shadows = decoration.shadows;
     for (int i = 0; i < shadows.length; i++) {
       final BoxShadow shadow = shadows[i];

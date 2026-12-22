@@ -39,20 +39,16 @@ class TabLabelColor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
+    return _ProximityBuilder(
       animation: animation,
-      child: child,
-      builder: (BuildContext context, Widget? child) {
-        final Color color = Color.lerp(
-          unselectedColor,
-          selectedColor,
-          tabProximity(animation.value, index),
-        )!;
+      index: index,
+      builder: (double p) {
+        final Color color = Color.lerp(unselectedColor, selectedColor, p)!;
         return DefaultTextStyle.merge(
           style: TextStyle(color: color),
           child: IconTheme.merge(
             data: IconThemeData(color: color),
-            child: child!,
+            child: child,
           ),
         );
       },
@@ -88,16 +84,65 @@ class TabLabelScale extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
+    return _ProximityBuilder(
       animation: animation,
-      child: child,
-      builder: (BuildContext context, Widget? child) {
-        final double p = tabProximity(animation.value, index);
-        return Transform.scale(
-          scale: 1.0 + (selectedScale - 1.0) * p,
-          child: child,
-        );
-      },
+      index: index,
+      builder: (double p) =>
+          Transform.scale(scale: 1.0 + (selectedScale - 1.0) * p, child: child),
     );
   }
+}
+
+/// Rebuilds only when tab [index]'s [tabProximity] changes, so the tabs away
+/// from a moving selection sit still.
+class _ProximityBuilder extends StatefulWidget {
+  const _ProximityBuilder({
+    required this.animation,
+    required this.index,
+    required this.builder,
+  });
+
+  final Animation<double> animation;
+  final int index;
+  final Widget Function(double proximity) builder;
+
+  @override
+  State<_ProximityBuilder> createState() => _ProximityBuilderState();
+}
+
+class _ProximityBuilderState extends State<_ProximityBuilder> {
+  late double _proximity;
+
+  double get _current => tabProximity(widget.animation.value, widget.index);
+
+  @override
+  void initState() {
+    super.initState();
+    _proximity = _current;
+    widget.animation.addListener(_onTick);
+  }
+
+  @override
+  void didUpdateWidget(_ProximityBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      oldWidget.animation.removeListener(_onTick);
+      widget.animation.addListener(_onTick);
+    }
+    _proximity = _current;
+  }
+
+  @override
+  void dispose() {
+    widget.animation.removeListener(_onTick);
+    super.dispose();
+  }
+
+  void _onTick() {
+    final double next = _current;
+    if (next != _proximity) setState(() => _proximity = next);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_proximity);
 }
