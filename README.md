@@ -37,7 +37,7 @@ Or add it to `pubspec.yaml` yourself — it is a runtime dependency:
 
 ```yaml
 dependencies:
-  indicator_tab_bar: ">=1.5.0 <2.0.0"
+  indicator_tab_bar: ">=1.6.0 <2.0.0"
 ```
 
 Requires Flutter 3.44.0 or newer, and so Dart 3.12.0 or newer — that is the
@@ -177,6 +177,22 @@ LineTabIndicator(
 rounds only the corners facing the label, so a bar aligned to the bottom (or
 top) edge looks like it grows out of it.
 
+### Shapes, dashes, tab colours and width limits
+
+```dart
+LineTabIndicator(
+  color: theme.colorScheme.primary,
+  shape: LineTabIndicatorShape.triangle, // a pointer towards the label
+  indicatorWidth: 14,
+  strokeWidth: 7,
+)
+```
+
+- `dashLength` and `dashGap`, both above `0`, draw the bar in segments.
+- `tabColors` gives each tab its own colour, blended as the selection moves. It
+  needs `stretchAnimation: controller.animation`.
+- `minWidth` and `maxWidth` clamp a `widthFactor` bar.
+
 ### Value semantics
 
 Two indicators with the same fields are `==`, so `TabBar` does not repaint on a
@@ -193,6 +209,25 @@ resizing the tab, and is announced as "N new".
 ```dart
 Tab(child: TabBadge(count: unread, child: const Text('Inbox')))
 Tab(child: TabBadge(dot: true, child: const Text('Alerts')))
+```
+
+`label: 'NEW'` shows text instead of a number. `position` picks the corner,
+`offset` nudges it (positive `dx` towards the trailing side), and a `duration`
+animates the badge appearing, changing and leaving.
+
+## `TabLabelWeight`
+
+Animates the label's font weight with the selection, alongside `TabLabelColor`
+and `TabLabelScale`:
+
+```dart
+Tab(
+  child: TabLabelWeight(
+    animation: controller.animation!,
+    index: i,
+    child: Text(label),
+  ),
+)
 ```
 
 ## `AutoCenterTab`
@@ -252,6 +287,27 @@ type, as the `SliverList` above does.
 
 `transitionBuilder` replaces the fade with something else — anything that
 returns a sliver, so `SliverOpacity` and friends, not `FadeTransition`.
+
+To slide in from the side of the chosen tab while fading:
+
+```dart
+transitionBuilder: SliverAnimatedSwitcher.slideFadeTransitionBuilder(
+  forward: index > previousIndex,
+),
+```
+
+### Swiping between tabs
+
+`SliverSwipeDetector` reports horizontal flings over a sliver in a vertical
+`CustomScrollView`; it follows the reading direction.
+
+```dart
+SliverSwipeDetector(
+  onNext: () => controller.animateTo(math.min(controller.index + 1, last)),
+  onPrevious: () => controller.animateTo(math.max(controller.index - 1, 0)),
+  sliver: SliverAnimatedSwitcher(child: body),
+)
+```
 
 ### Only the incoming sliver animates
 
