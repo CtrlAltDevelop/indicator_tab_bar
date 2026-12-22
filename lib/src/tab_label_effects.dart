@@ -93,6 +93,52 @@ class TabLabelScale extends StatelessWidget {
   }
 }
 
+/// Thickens a tab's label from [unselectedWeight] to [selectedWeight] as it is
+/// selected.
+///
+/// Drive it with `TabController.animation`. Weight changes the label's width,
+/// so in a scrollable bar the neighbouring tabs shift slightly.
+class TabLabelWeight extends StatelessWidget {
+  /// Creates a font weight transition for the tab at [index].
+  const TabLabelWeight({
+    super.key,
+    required this.animation,
+    required this.index,
+    required this.child,
+    this.selectedWeight = FontWeight.w700,
+    this.unselectedWeight = FontWeight.w400,
+  });
+
+  /// The fractional tab index, usually `TabController.animation`.
+  final Animation<double> animation;
+
+  /// The tab this wraps.
+  final int index;
+
+  /// The weight while this tab is selected.
+  final FontWeight selectedWeight;
+
+  /// The weight while it is not.
+  final FontWeight unselectedWeight;
+
+  /// The label.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return _ProximityBuilder(
+      animation: animation,
+      index: index,
+      builder: (double p) => DefaultTextStyle.merge(
+        style: TextStyle(
+          fontWeight: FontWeight.lerp(unselectedWeight, selectedWeight, p),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
 /// Rebuilds only when tab [index]'s [tabProximity] changes, so the tabs away
 /// from a moving selection sit still.
 class _ProximityBuilder extends StatefulWidget {

@@ -37,5 +37,6 @@ library;
 export 'src/auto_center_tab.dart';
 export 'src/line_tab_indicator.dart';
 export 'src/sliver_animated_switcher.dart';
+export 'src/sliver_swipe_detector.dart';
 export 'src/tab_label_effects.dart';
 export 'src/tab_badge.dart';

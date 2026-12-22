@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// Builds the transition wrapped around an incoming sliver.
@@ -80,6 +80,31 @@ class SliverAnimatedSwitcher extends StatelessWidget {
     return SliverFadeTransition(opacity: animation, sliver: sliver);
   }
 
+  /// A [transitionBuilder] that fades the incoming sliver in while sliding it
+  /// across the scroll view: from the trailing side when [forward] (a later
+  /// tab was chosen), from the leading side otherwise.
+  ///
+  /// [distance] is how far it starts from its place, as a fraction of the
+  /// cross axis extent. Only painting and hit testing move; layout does not.
+  static SliverAnimatedSwitcherTransitionBuilder slideFadeTransitionBuilder({
+    bool forward = true,
+    double distance = 0.25,
+  }) {
+    return (Widget sliver, Animation<double> animation) => Builder(
+      builder: (BuildContext context) {
+        final bool rtl = Directionality.of(context) == TextDirection.rtl;
+        return SliverFadeTransition(
+          opacity: animation,
+          sliver: _SliverSlide(
+            animation: animation,
+            from: forward == rtl ? -distance : distance,
+            sliver: sliver,
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
@@ -116,5 +141,102 @@ class SliverAnimatedSwitcher extends StatelessWidget {
           defaultValue: Curves.linear,
         ),
       );
+  }
+}
+
+class _SliverSlide extends SingleChildRenderObjectWidget {
+  const _SliverSlide({
+    required this.animation,
+    required this.from,
+    required Widget sliver,
+  }) : super(child: sliver);
+
+  final Animation<double> animation;
+  final double from;
+
+  @override
+  _RenderSliverSlide createRenderObject(BuildContext context) =>
+      _RenderSliverSlide(animation, from);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSliverSlide object) {
+    object
+      ..animation = animation
+      ..from = from;
+  }
+}
+
+class _RenderSliverSlide extends RenderProxySliver {
+  _RenderSliverSlide(this._animation, this._from);
+
+  Animation<double> _animation;
+  set animation(Animation<double> value) {
+    if (value == _animation) return;
+    if (attached) {
+      _animation.removeListener(markNeedsPaint);
+      value.addListener(markNeedsPaint);
+    }
+    _animation = value;
+    markNeedsPaint();
+  }
+
+  double _from;
+  set from(double value) {
+    if (value == _from) return;
+    _from = value;
+    markNeedsPaint();
+  }
+
+  double get _shift =>
+      constraints.crossAxisExtent * _from * (1 - _animation.value);
+
+  Offset get _offset =>
+      constraints.axis == Axis.vertical ? Offset(_shift, 0) : Offset(0, _shift);
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _animation.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _animation.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      super.paint(context, offset + _offset);
+
+  @override
+  void applyPaintTransform(RenderObject child, Matrix4 transform) {
+    transform.translateByDouble(_offset.dx, _offset.dy, 0, 1);
+  }
+
+  @override
+  bool hitTestChildren(
+    SliverHitTestResult result, {
+    required double mainAxisPosition,
+    required double crossAxisPosition,
+  }) {
+    final double shift = _shift;
+    return result.addWithAxisOffset(
+      paintOffset: _offset,
+      mainAxisOffset: 0,
+      crossAxisOffset: shift,
+      mainAxisPosition: mainAxisPosition,
+      crossAxisPosition: crossAxisPosition,
+      hitTest:
+          (
+            SliverHitTestResult result, {
+            required double mainAxisPosition,
+            required double crossAxisPosition,
+          }) => super.hitTestChildren(
+            result,
+            mainAxisPosition: mainAxisPosition,
+            crossAxisPosition: crossAxisPosition,
+          ),
+    );
   }
 }
