@@ -265,7 +265,7 @@ class LineTabIndicator extends Decoration {
     if (b == null) return a._scaled(1.0 - t);
     return LineTabIndicator(
       color: Color.lerp(a.color, b.color, t)!,
-      gradient: Gradient.lerp(a.gradient, b.gradient, t),
+      gradient: _lerpGradient(a, b, t),
       // An overshooting curve (`elasticOut`, `easeOutBack`) drives `t` outside
       // 0..1, and a sum that lands below zero would trip the constructor's
       // non-negative asserts.
@@ -294,6 +294,59 @@ class LineTabIndicator extends Decoration {
       )!,
       trackColor: Color.lerp(a.trackColor, b.trackColor, t),
     );
+  }
+
+  /// A flat side of a gradient lerp stands in as a one-colour gradient of the
+  /// other's shape; `Gradient.lerp` against null would fade out, then pop.
+  static Gradient? _lerpGradient(
+    LineTabIndicator a,
+    LineTabIndicator b,
+    double t,
+  ) {
+    final Gradient? from = a.gradient;
+    final Gradient? to = b.gradient;
+    if ((from == null) == (to == null)) return Gradient.lerp(from, to, t);
+    if (t == 0) return from;
+    if (t == 1) return to;
+    return Gradient.lerp(
+      from ?? _solid(to!, a.color),
+      to ?? _solid(from!, b.color),
+      t,
+    );
+  }
+
+  static Gradient _solid(Gradient like, Color color) {
+    final List<Color> colors = List<Color>.filled(like.colors.length, color);
+    return switch (like) {
+      LinearGradient() => LinearGradient(
+        begin: like.begin,
+        end: like.end,
+        colors: colors,
+        stops: like.stops,
+        tileMode: like.tileMode,
+        transform: like.transform,
+      ),
+      RadialGradient() => RadialGradient(
+        center: like.center,
+        radius: like.radius,
+        focal: like.focal,
+        focalRadius: like.focalRadius,
+        colors: colors,
+        stops: like.stops,
+        tileMode: like.tileMode,
+        transform: like.transform,
+      ),
+      SweepGradient() => SweepGradient(
+        center: like.center,
+        startAngle: like.startAngle,
+        endAngle: like.endAngle,
+        colors: colors,
+        stops: like.stops,
+        tileMode: like.tileMode,
+        transform: like.transform,
+      ),
+      _ => LinearGradient(colors: colors, stops: like.stops),
+    };
   }
 
   /// A factor lerps only while both sides have one; a side without it is
