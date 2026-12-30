@@ -139,6 +139,154 @@ class TabLabelWeight extends StatelessWidget {
   }
 }
 
+/// Builds anything from how selected tab [index] is: `proximity` is `1` on the
+/// tab and falls to `0` a whole tab away.
+///
+/// For effects the other `TabLabel` widgets do not cover. It rebuilds only when
+/// this tab's proximity changes, and [child] is passed through unrebuilt.
+///
+/// ```dart
+/// TabLabelBuilder(
+///   animation: controller.animation!,
+///   index: i,
+///   child: const Icon(Icons.star),
+///   builder: (context, proximity, child) =>
+///       Transform.translate(offset: Offset(0, -4 * proximity), child: child),
+/// )
+/// ```
+class TabLabelBuilder extends StatelessWidget {
+  /// Creates a builder for the tab at [index].
+  const TabLabelBuilder({
+    super.key,
+    required this.animation,
+    required this.index,
+    required this.builder,
+    this.child,
+  });
+
+  /// The fractional tab index, usually `TabController.animation`.
+  final Animation<double> animation;
+
+  /// The tab this wraps.
+  final int index;
+
+  /// Builds the label for a proximity between `0` and `1`.
+  final ValueWidgetBuilder<double> builder;
+
+  /// The part that does not depend on the proximity.
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    return _ProximityBuilder(
+      animation: animation,
+      index: index,
+      builder: (double p) =>
+          Builder(builder: (BuildContext c) => builder(c, p, child)),
+    );
+  }
+}
+
+/// Fades a tab's label from [unselectedOpacity] up to fully opaque as it is
+/// selected, for content a colour cannot tint: images, flags, emoji.
+///
+/// The label stays in the semantics tree at any opacity.
+class TabLabelOpacity extends StatelessWidget {
+  /// Creates an opacity transition for the tab at [index].
+  const TabLabelOpacity({
+    super.key,
+    required this.animation,
+    required this.index,
+    required this.child,
+    this.unselectedOpacity = 0.5,
+  }) : assert(
+         unselectedOpacity >= 0 && unselectedOpacity <= 1,
+         'unselectedOpacity must be between 0 and 1',
+       );
+
+  /// The fractional tab index, usually `TabController.animation`.
+  final Animation<double> animation;
+
+  /// The tab this wraps.
+  final int index;
+
+  /// The opacity while this tab is not selected.
+  final double unselectedOpacity;
+
+  /// The label.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return _ProximityBuilder(
+      animation: animation,
+      index: index,
+      builder: (double p) => Opacity(
+        opacity: unselectedOpacity + (1 - unselectedOpacity) * p,
+        alwaysIncludeSemantics: true,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Cross-fades from [child] to [selectedChild] as the tab is selected, such as
+/// an outlined icon into a filled one.
+///
+/// The tab is sized to the larger of the two, so it does not shift, and only the
+/// more visible one is read by a screen reader.
+class TabLabelCrossFade extends StatelessWidget {
+  /// Creates a cross-fade for the tab at [index].
+  const TabLabelCrossFade({
+    super.key,
+    required this.animation,
+    required this.index,
+    required this.child,
+    required this.selectedChild,
+  });
+
+  /// The fractional tab index, usually `TabController.animation`.
+  final Animation<double> animation;
+
+  /// The tab this wraps.
+  final int index;
+
+  /// What shows while the tab is not selected.
+  final Widget child;
+
+  /// What shows while it is.
+  final Widget selectedChild;
+
+  @override
+  Widget build(BuildContext context) {
+    return _ProximityBuilder(
+      animation: animation,
+      index: index,
+      builder: (double p) => Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          ExcludeSemantics(
+            excluding: p >= 0.5,
+            child: Opacity(
+              opacity: 1 - p,
+              alwaysIncludeSemantics: true,
+              child: child,
+            ),
+          ),
+          ExcludeSemantics(
+            excluding: p < 0.5,
+            child: Opacity(
+              opacity: p,
+              alwaysIncludeSemantics: true,
+              child: selectedChild,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Rebuilds only when tab [index]'s [tabProximity] changes, so the tabs away
 /// from a moving selection sit still.
 class _ProximityBuilder extends StatefulWidget {

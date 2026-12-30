@@ -21,6 +21,8 @@ import 'package:flutter/widgets.dart';
 /// )
 /// ```
 ///
+/// Under reduced-motion settings the bar jumps there without animating.
+///
 /// The bar cannot scroll past its ends, so the first and last tabs settle as
 /// near the middle as the content allows.
 class AutoCenterTab extends StatefulWidget {
@@ -32,7 +34,11 @@ class AutoCenterTab extends StatefulWidget {
     required this.child,
     this.duration = const Duration(milliseconds: 300),
     this.curve = Curves.easeOut,
-  });
+    this.alignment = 0.5,
+  }) : assert(
+         alignment >= 0 && alignment <= 1,
+         'alignment must be between 0 and 1',
+       );
 
   /// The fractional selected index: `TabController.animation`.
   ///
@@ -51,6 +57,10 @@ class AutoCenterTab extends StatefulWidget {
 
   /// The scroll's curve.
   final Curve curve;
+
+  /// Where in the bar the selected tab settles: `0` at the leading edge,
+  /// `0.5`, the default, in the middle, `1` at the trailing edge.
+  final double alignment;
 
   @override
   State<AutoCenterTab> createState() => _AutoCenterTabState();
@@ -77,10 +87,11 @@ class _AutoCenterTabState extends State<AutoCenterTab> {
       oldWidget.animation.removeListener(_onChange);
       widget.animation.addListener(_onChange);
     }
-    if (!moved && oldWidget.index == widget.index) return;
+    final bool realigned = oldWidget.alignment != widget.alignment;
+    if (!moved && !realigned && oldWidget.index == widget.index) return;
     final bool was = _selected;
     _selected = _isSelected;
-    if (_selected && !was) _centerAfterLayout(widget.duration);
+    if (_selected && (!was || realigned)) _centerAfterLayout(widget.duration);
   }
 
   @override
@@ -113,8 +124,10 @@ class _AutoCenterTabState extends State<AutoCenterTab> {
     }
     scrollable.position.ensureVisible(
       tab,
-      alignment: 0.5,
-      duration: duration,
+      alignment: widget.alignment,
+      duration: MediaQuery.maybeDisableAnimationsOf(context) ?? false
+          ? Duration.zero
+          : duration,
       curve: widget.curve,
     );
   }
