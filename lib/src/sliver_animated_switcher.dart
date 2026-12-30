@@ -105,6 +105,23 @@ class SliverAnimatedSwitcher extends StatelessWidget {
     );
   }
 
+  /// A [transitionBuilder] that fades the incoming sliver in while it rises
+  /// [distance] logical pixels into place along the scroll axis.
+  ///
+  /// Only painting and hit testing move; layout does not.
+  static SliverAnimatedSwitcherTransitionBuilder riseFadeTransitionBuilder({
+    double distance = 24,
+  }) {
+    return (Widget sliver, Animation<double> animation) => SliverFadeTransition(
+      opacity: animation,
+      sliver: _SliverSlide(
+        animation: animation,
+        rise: distance,
+        sliver: sliver,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
@@ -147,27 +164,30 @@ class SliverAnimatedSwitcher extends StatelessWidget {
 class _SliverSlide extends SingleChildRenderObjectWidget {
   const _SliverSlide({
     required this.animation,
-    required this.from,
+    this.from = 0,
+    this.rise = 0,
     required Widget sliver,
   }) : super(child: sliver);
 
   final Animation<double> animation;
   final double from;
+  final double rise;
 
   @override
   _RenderSliverSlide createRenderObject(BuildContext context) =>
-      _RenderSliverSlide(animation, from);
+      _RenderSliverSlide(animation, from, rise);
 
   @override
   void updateRenderObject(BuildContext context, _RenderSliverSlide object) {
     object
       ..animation = animation
-      ..from = from;
+      ..from = from
+      ..rise = rise;
   }
 }
 
 class _RenderSliverSlide extends RenderProxySliver {
-  _RenderSliverSlide(this._animation, this._from);
+  _RenderSliverSlide(this._animation, this._from, this._rise);
 
   Animation<double> _animation;
   set animation(Animation<double> value) {
@@ -187,11 +207,21 @@ class _RenderSliverSlide extends RenderProxySliver {
     markNeedsPaint();
   }
 
+  double _rise;
+  set rise(double value) {
+    if (value == _rise) return;
+    _rise = value;
+    markNeedsPaint();
+  }
+
   double get _shift =>
       constraints.crossAxisExtent * _from * (1 - _animation.value);
 
-  Offset get _offset =>
-      constraints.axis == Axis.vertical ? Offset(_shift, 0) : Offset(0, _shift);
+  double get _lift => _rise * (1 - _animation.value);
+
+  Offset get _offset => constraints.axis == Axis.vertical
+      ? Offset(_shift, _lift)
+      : Offset(_lift, _shift);
 
   @override
   void attach(PipelineOwner owner) {
@@ -223,7 +253,9 @@ class _RenderSliverSlide extends RenderProxySliver {
     final double shift = _shift;
     return result.addWithAxisOffset(
       paintOffset: _offset,
-      mainAxisOffset: 0,
+      mainAxisOffset: axisDirectionIsReversed(constraints.axisDirection)
+          ? -_lift
+          : _lift,
       crossAxisOffset: shift,
       mainAxisPosition: mainAxisPosition,
       crossAxisPosition: crossAxisPosition,
