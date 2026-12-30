@@ -37,6 +37,7 @@ class IndicatorConfig {
     this.bottomInset = 0,
     this.placement = Placement.bottom,
     this.shaded = false,
+    this.pill = false,
   });
 
   final double indicatorWidth;
@@ -48,6 +49,10 @@ class IndicatorConfig {
   /// Whether to fill the bar with a gradient rather than a flat colour.
   final bool shaded;
 
+  /// Whether to draw an outlined pill behind the tab, and squash the bar as it
+  /// travels.
+  final bool pill;
+
   IndicatorConfig copyWith({
     double? indicatorWidth,
     double? strokeWidth,
@@ -55,6 +60,7 @@ class IndicatorConfig {
     double? bottomInset,
     Placement? placement,
     bool? shaded,
+    bool? pill,
   }) {
     return IndicatorConfig(
       indicatorWidth: indicatorWidth ?? this.indicatorWidth,
@@ -63,11 +69,28 @@ class IndicatorConfig {
       bottomInset: bottomInset ?? this.bottomInset,
       placement: placement ?? this.placement,
       shaded: shaded ?? this.shaded,
+      pill: pill ?? this.pill,
     );
   }
 
   /// The indicator these knobs describe.
-  LineTabIndicator build(ColorScheme scheme) {
+  LineTabIndicator build(ColorScheme scheme, [Animation<double>? animation]) {
+    final LineTabIndicator bar = _bar(scheme);
+    if (!pill) return bar;
+    return bar.copyWith(
+      elasticStretch: 1,
+      elasticSquash: 0.6,
+      stretchAnimation: animation,
+      backgroundRadius: 16,
+      backgroundInsets: const EdgeInsets.symmetric(vertical: 6),
+      backgroundGradient: LinearGradient(
+        colors: <Color>[scheme.primaryContainer, scheme.tertiaryContainer],
+      ),
+      backgroundBorder: BorderSide(color: scheme.outlineVariant),
+    );
+  }
+
+  LineTabIndicator _bar(ColorScheme scheme) {
     // `insets` deflates the rect the bar is aligned in, so a bottom inset
     // lifts an underline and a top alignment is measured from the top edge.
     final EdgeInsetsGeometry insets = switch (placement) {
@@ -162,20 +185,30 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   Section _section = Section.spot;
 
+  // One scroll view for every tab, so each tab's offset is remembered.
+  final ScrollController _scroll = ScrollController();
+  late final TabScrollMemory _memory = TabScrollMemory(_scroll);
+
   // The indicator's knobs, live, so the shape can be dialled in on screen.
   IndicatorConfig _config = const IndicatorConfig();
 
   void _onTabChanged() {
     // Fires twice per swipe — on the drag and again on the settle.
     final Section next = Section.values[_tabs.index];
-    if (next != _section) setState(() => _section = next);
+    if (next == _section) return;
+    _memory.switchTo(next.index);
+    setState(() => _section = next);
   }
+
+  void _step(int by) =>
+      _tabs.animateTo((_tabs.index + by).clamp(0, _tabs.length - 1));
 
   @override
   void dispose() {
     _tabs
       ..removeListener(_onTabChanged)
       ..dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -210,15 +243,23 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           // one stays the same width regardless.
           tabs: <Widget>[
             for (final Section section in Section.values)
-              Tab(text: section.label),
+              Tab(
+                child: TabLabelOpacity(
+                  animation: _tabs.animation!,
+                  index: section.index,
+                  unselectedOpacity: 0.6,
+                  child: Text(section.label),
+                ),
+              ),
           ],
           indicatorSize: TabBarIndicatorSize.label,
-          indicator: _config.build(theme.colorScheme),
+          indicator: _config.build(theme.colorScheme, _tabs.animation),
         ),
       ),
       // One scroll view for every tab, with only the body sliver swapped —
       // which is why the switch has to happen at the sliver level.
       body: CustomScrollView(
+        controller: _scroll,
         slivers: <Widget>[
           SliverToBoxAdapter(
             child: _Knobs(
@@ -227,14 +268,21 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   setState(() => _config = config),
             ),
           ),
-          SliverAnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            switchInCurve: Curves.easeOut,
-            // The key is what marks this as a different sliver; without it the
-            // list would be updated in place and nothing would fade.
-            child: _SectionRows(
-              key: ValueKey<Section>(_section),
-              section: _section,
+          SliverSwipeDetector(
+            minDistance: 80,
+            onNext: () => _step(1),
+            onPrevious: () => _step(-1),
+            sliver: SliverAnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              switchInCurve: Curves.easeOut,
+              transitionBuilder:
+                  SliverAnimatedSwitcher.riseFadeTransitionBuilder(),
+              // The key is what marks this as a different sliver; without it
+              // the list would be updated in place and nothing would fade.
+              child: _SectionRows(
+                key: ValueKey<Section>(_section),
+                section: _section,
+              ),
             ),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
@@ -333,6 +381,12 @@ class _Knobs extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('pill and squash'),
+            value: config.pill,
+            onChanged: (bool value) => onChanged(config.copyWith(pill: value)),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

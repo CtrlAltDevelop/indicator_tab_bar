@@ -193,6 +193,24 @@ LineTabIndicator(
   needs `stretchAnimation: controller.animation`.
 - `minWidth` and `maxWidth` clamp a `widthFactor` bar.
 
+### Per-tab widths, squash and track height
+
+```dart
+LineTabIndicator(
+  color: theme.colorScheme.primary,
+  stretchAnimation: controller.animation, // needed by the first two
+  tabWidths: const [16, 40, 24], // one width per tab, blended on the move
+  elasticSquash: 0.5, // thins the bar half way across
+  trackColor: theme.dividerColor,
+  trackStrokeWidth: 1, // a hairline under a thicker bar
+)
+```
+
+### Background pill
+
+Besides `backgroundColor`, the pill behind the bar takes a
+`backgroundGradient`, `backgroundShadows` and a `backgroundBorder`.
+
 ### Value semantics
 
 Two indicators with the same fields are `==`, so `TabBar` does not repaint on a
@@ -214,6 +232,33 @@ Tab(child: TabBadge(dot: true, child: const Text('Alerts')))
 `label: 'NEW'` shows text instead of a number. `position` picks the corner,
 `offset` nudges it (positive `dx` towards the trailing side), and a `duration`
 animates the badge appearing, changing and leaving.
+
+`border` rings the badge or dot to set it off from the icon under it, and
+`semanticLabel` replaces the screen reader's English "N new" with your own text.
+
+## `TabLabelBuilder`, `TabLabelOpacity` and `TabLabelCrossFade`
+
+```dart
+// Fade what a colour cannot tint.
+TabLabelOpacity(animation: a, index: 0, child: const Text('🇮🇷'))
+
+// An outlined icon into a filled one.
+TabLabelCrossFade(
+  animation: a,
+  index: 1,
+  selectedChild: const Icon(Icons.star),
+  child: const Icon(Icons.star_border),
+)
+
+// Anything else: proximity is 1 on the tab, 0 a tab away.
+TabLabelBuilder(
+  animation: a,
+  index: 2,
+  child: const Icon(Icons.bolt),
+  builder: (context, proximity, child) =>
+      Transform.translate(offset: Offset(0, -4 * proximity), child: child),
+)
+```
 
 ## `TabLabelWeight`
 
@@ -249,6 +294,9 @@ TabBar(
   ],
 )
 ```
+
+`alignment` moves where it settles (`0` leading, `0.5` middle, `1` trailing),
+and reduced-motion settings make it jump.
 
 The ends of the bar cannot scroll past their edges, so the first and last tabs
 settle as near the middle as the content allows.
@@ -296,6 +344,8 @@ transitionBuilder: SliverAnimatedSwitcher.slideFadeTransitionBuilder(
 ),
 ```
 
+`riseFadeTransitionBuilder()` slides the incoming sliver up into place instead.
+
 ### Swiping between tabs
 
 `SliverSwipeDetector` reports horizontal flings over a sliver in a vertical
@@ -307,6 +357,36 @@ SliverSwipeDetector(
   onPrevious: () => controller.animateTo(math.max(controller.index - 1, 0)),
   sliver: SliverAnimatedSwitcher(child: body),
 )
+```
+
+Trackpad swipes count too. Set `minDistance` to also accept a long, slow drag.
+
+## `SliverTabStack`
+
+Like `IndexedStack`, for slivers: each tab is built when first shown and keeps
+its state afterwards; hidden tabs are not laid out. Use it in place of
+`SliverAnimatedSwitcher` when a tab must not reset on return. Rows of a lazy
+list that scroll out of range are still dropped, as in any list, so keep those
+that hold state alive with `AutomaticKeepAliveClientMixin`.
+
+```dart
+SliverTabStack(
+  index: controller.index,
+  itemCount: 3,
+  itemBuilder: (context, index) => RowsSliver(index),
+)
+```
+
+## `TabScrollMemory`
+
+Tabs that share one `CustomScrollView` share its scroll offset. This remembers
+one per tab; `headerExtent` is the part, such as a collapsing app bar, that all
+tabs share.
+
+```dart
+final memory = TabScrollMemory(scrollController, headerExtent: 200);
+// When the tab changes, beside the setState that swaps the body:
+memory.switchTo(controller.index);
 ```
 
 ### Only the incoming sliver animates

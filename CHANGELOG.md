@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+- `LineTabIndicator.tabWidths`, `elasticSquash` and `trackStrokeWidth`.
+- `LineTabIndicator.backgroundGradient`, `backgroundShadows` and
+  `backgroundBorder`.
+- `TabBadge.border` and `semanticLabel`.
+- `TabLabelBuilder`, `TabLabelOpacity` and `TabLabelCrossFade`.
+- `AutoCenterTab.alignment`.
+- `SliverAnimatedSwitcher.riseFadeTransitionBuilder`.
+- `SliverSwipeDetector.minDistance`.
+- `SliverTabStack` — a sliver `IndexedStack` that keeps each tab's state.
+- `TabScrollMemory` — a scroll offset per tab in a shared scroll view.
+- Fixed: a `TabBadge` appearing or disappearing rebuilt its child from scratch,
+  losing its state, and a badge loosened the child's constraints.
+- Fixed: `AutoCenterTab` animated under reduced-motion settings.
+- Fixed: `SliverSwipeDetector` ignored trackpad swipes, and with no callbacks
+  still took drags from a `PageView` around it.
+- Fixed: `trackColor` and `backgroundInsets` were missing from
+  `LineTabIndicator`'s diagnostics, and insets wider than the tab gave the
+  track a negative width.
+
 ## 1.6.1
 
 No change to the package's API or behaviour.
