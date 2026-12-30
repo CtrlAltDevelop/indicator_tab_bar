@@ -4,6 +4,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+part 'line_tab_indicator_painter.dart';
+
 /// What a [LineTabIndicator] draws.
 enum LineTabIndicatorShape {
   /// A rounded bar.
@@ -78,6 +80,12 @@ class LineTabIndicator extends Decoration {
     this.tabColors,
     this.minWidth,
     this.maxWidth,
+    this.tabWidths,
+    this.elasticSquash = 0.0,
+    this.trackStrokeWidth,
+    this.backgroundGradient,
+    this.backgroundShadows = const <BoxShadow>[],
+    this.backgroundBorder = BorderSide.none,
   }) : assert(strokeWidth >= 0, 'strokeWidth must not be negative'),
        assert(indicatorWidth >= 0, 'indicatorWidth must not be negative'),
        assert(radius >= 0, 'radius must not be negative'),
@@ -93,6 +101,14 @@ class LineTabIndicator extends Decoration {
        assert(
          minWidth == null || minWidth >= 0,
          'minWidth must not be negative',
+       ),
+       assert(
+         elasticSquash >= 0 && elasticSquash <= 1,
+         'elasticSquash must be between 0 and 1',
+       ),
+       assert(
+         trackStrokeWidth == null || trackStrokeWidth >= 0,
+         'trackStrokeWidth must not be negative',
        ),
        assert(
          maxWidth == null || maxWidth >= (minWidth ?? 0),
@@ -127,6 +143,12 @@ class LineTabIndicator extends Decoration {
     this.tabColors,
     this.minWidth,
     this.maxWidth,
+    this.tabWidths,
+    this.elasticSquash = 0.0,
+    this.trackStrokeWidth,
+    this.backgroundGradient,
+    this.backgroundShadows = const <BoxShadow>[],
+    this.backgroundBorder = BorderSide.none,
   }) : color = const Color(0x00000000),
        assert(strokeWidth >= 0, 'strokeWidth must not be negative'),
        assert(indicatorWidth >= 0, 'indicatorWidth must not be negative'),
@@ -143,6 +165,14 @@ class LineTabIndicator extends Decoration {
        assert(
          minWidth == null || minWidth >= 0,
          'minWidth must not be negative',
+       ),
+       assert(
+         elasticSquash >= 0 && elasticSquash <= 1,
+         'elasticSquash must be between 0 and 1',
+       ),
+       assert(
+         trackStrokeWidth == null || trackStrokeWidth >= 0,
+         'trackStrokeWidth must not be negative',
        ),
        assert(
          maxWidth == null || maxWidth >= (minWidth ?? 0),
@@ -274,6 +304,33 @@ class LineTabIndicator extends Decoration {
   /// [elasticStretch] goes beyond it.
   final double? maxWidth;
 
+  /// One bar width per tab, blended as the selection moves between them; it
+  /// replaces [indicatorWidth] and [widthFactor].
+  ///
+  /// Needs [stretchAnimation] (`TabController.animation`), and has no effect
+  /// without it. Tabs past the end of the list take its last width.
+  final List<double>? tabWidths;
+
+  /// How far the bar thins while the selection moves between two tabs, as a
+  /// fraction of [strokeWidth]: `0.5` is half height half way across.
+  ///
+  /// The bar keeps the edge it is aligned to. Needs [stretchAnimation].
+  final double elasticSquash;
+
+  /// The height of the [trackColor] track; null, the default, uses
+  /// [strokeWidth].
+  final double? trackStrokeWidth;
+
+  /// A gradient to fill the background pill with, in place of
+  /// [backgroundColor].
+  final Gradient? backgroundGradient;
+
+  /// Shadows cast by the background pill, painted beneath it.
+  final List<BoxShadow> backgroundShadows;
+
+  /// A line around the background pill, drawn inside its edge.
+  final BorderSide backgroundBorder;
+
   /// This indicator with the given fields replaced.
   ///
   /// Passing null keeps the current value, so this cannot clear [color] or
@@ -303,6 +360,12 @@ class LineTabIndicator extends Decoration {
     List<Color>? tabColors,
     double? minWidth,
     double? maxWidth,
+    List<double>? tabWidths,
+    double? elasticSquash,
+    double? trackStrokeWidth,
+    Gradient? backgroundGradient,
+    List<BoxShadow>? backgroundShadows,
+    BorderSide? backgroundBorder,
   }) {
     return LineTabIndicator(
       color: color ?? this.color,
@@ -329,6 +392,12 @@ class LineTabIndicator extends Decoration {
       tabColors: tabColors ?? this.tabColors,
       minWidth: minWidth ?? this.minWidth,
       maxWidth: maxWidth ?? this.maxWidth,
+      tabWidths: tabWidths ?? this.tabWidths,
+      elasticSquash: elasticSquash ?? this.elasticSquash,
+      trackStrokeWidth: trackStrokeWidth ?? this.trackStrokeWidth,
+      backgroundGradient: backgroundGradient ?? this.backgroundGradient,
+      backgroundShadows: backgroundShadows ?? this.backgroundShadows,
+      backgroundBorder: backgroundBorder ?? this.backgroundBorder,
     );
   }
 
@@ -346,7 +415,7 @@ class LineTabIndicator extends Decoration {
     if (b == null) return a._scaled(1.0 - t);
     return LineTabIndicator(
       color: Color.lerp(a.color, b.color, t)!,
-      gradient: _lerpGradient(a, b, t),
+      gradient: _lerpGradient(a.gradient, a.color, b.gradient, b.color, t),
       // An overshooting curve (`elasticOut`, `easeOutBack`) drives `t` outside
       // 0..1, and a sum that lands below zero would trip the constructor's
       // non-negative asserts.
@@ -381,24 +450,54 @@ class LineTabIndicator extends Decoration {
       // Switched, not blended: blending each end apart could cross them.
       minWidth: t < 0.5 ? a.minWidth : b.minWidth,
       maxWidth: t < 0.5 ? a.maxWidth : b.maxWidth,
+      tabWidths: t < 0.5 ? a.tabWidths : b.tabWidths,
+      elasticSquash: _lerpNonNegative(
+        a.elasticSquash,
+        b.elasticSquash,
+        t,
+      ).clamp(0.0, 1.0),
+      trackStrokeWidth: a.trackStrokeWidth == null && b.trackStrokeWidth == null
+          ? null
+          : _lerpNonNegative(
+              a.trackStrokeWidth ?? a.strokeWidth,
+              b.trackStrokeWidth ?? b.strokeWidth,
+              t,
+            ),
+      backgroundGradient: _lerpGradient(
+        a.backgroundGradient,
+        a.backgroundColor ?? const Color(0x00000000),
+        b.backgroundGradient,
+        b.backgroundColor ?? const Color(0x00000000),
+        t,
+      ),
+      backgroundShadows: BoxShadow.lerpList(
+        a.backgroundShadows,
+        b.backgroundShadows,
+        t,
+      )!,
+      backgroundBorder: BorderSide.lerp(
+        a.backgroundBorder,
+        b.backgroundBorder,
+        t,
+      ),
     );
   }
 
   /// A flat side of a gradient lerp stands in as a one-colour gradient of the
   /// other's shape; `Gradient.lerp` against null would fade out, then pop.
   static Gradient? _lerpGradient(
-    LineTabIndicator a,
-    LineTabIndicator b,
+    Gradient? from,
+    Color fromColor,
+    Gradient? to,
+    Color toColor,
     double t,
   ) {
-    final Gradient? from = a.gradient;
-    final Gradient? to = b.gradient;
     if ((from == null) == (to == null)) return Gradient.lerp(from, to, t);
     if (t == 0) return from;
     if (t == 1) return to;
     return Gradient.lerp(
-      from ?? _solid(to!, a.color),
-      to ?? _solid(from!, b.color),
+      from ?? _solid(to!, fromColor),
+      to ?? _solid(from!, toColor),
       t,
     );
   }
@@ -467,8 +566,19 @@ class LineTabIndicator extends Decoration {
           : <Color>[
               for (final Color c in tabColors!) Color.lerp(null, c, factor)!,
             ],
-      // `BoxShadow.scale` scales the geometry; a fade scales the colour.
-      shadows: <BoxShadow>[
+      tabWidths: tabWidths,
+      shadows: _faded(shadows, factor),
+      backgroundGradient: backgroundGradient?.scale(factor),
+      backgroundShadows: _faded(backgroundShadows, factor),
+      backgroundBorder: backgroundBorder.copyWith(
+        color: Color.lerp(null, backgroundBorder.color, factor),
+      ),
+    );
+  }
+
+  /// `BoxShadow.scale` scales the geometry; a fade scales the colour.
+  static List<BoxShadow> _faded(List<BoxShadow> shadows, double factor) =>
+      <BoxShadow>[
         for (final BoxShadow s in shadows)
           BoxShadow(
             color: Color.lerp(null, s.color, factor)!,
@@ -477,9 +587,7 @@ class LineTabIndicator extends Decoration {
             spreadRadius: s.spreadRadius,
             blurStyle: s.blurStyle,
           ),
-      ],
-    );
-  }
+      ];
 
   @override
   Decoration? lerpFrom(Decoration? a, double t) {
@@ -557,6 +665,19 @@ class LineTabIndicator extends Decoration {
     );
   }
 
+  /// The [tabWidths] blend for where [stretchAnimation] is, or null.
+  double? get _tabWidth {
+    final List<double>? widths = tabWidths;
+    final double? value = stretchAnimation?.value;
+    if (widths == null || widths.isEmpty || value == null) return null;
+    final double at = value.clamp(0.0, widths.length - 1.0);
+    return _lerpNonNegative(
+      widths[at.floor()],
+      widths[at.ceil()],
+      at - at.floorToDouble(),
+    );
+  }
+
   /// The bar [alignment] and [insets] put inside [rect].
   ///
   /// [textDirection] resolves both; it only matters for the directional forms
@@ -568,23 +689,27 @@ class LineTabIndicator extends Decoration {
     bool fullWidth = false,
   }) {
     final TextDirection direction = textDirection ?? TextDirection.ltr;
+    final Rect area = insets.resolve(direction).deflateRect(rect);
+    final double width;
+    if (fullWidth) {
+      width = math.max(0.0, area.width);
+    } else {
+      width =
+          _tabWidth ??
+          (widthFactor == null
+              ? indicatorWidth
+              : math.min(
+                  math.max(rect.width * widthFactor!, minWidth ?? 0),
+                  maxWidth ?? double.infinity,
+                ));
+    }
+    final double height = fullWidth
+        ? trackStrokeWidth ?? strokeWidth
+        : strokeWidth;
     final Rect bar = alignment
         .resolve(direction)
-        .inscribe(
-          Size(
-            fullWidth
-                ? insets.resolve(direction).deflateRect(rect).width
-                : widthFactor == null
-                ? indicatorWidth
-                : math.min(
-                    math.max(rect.width * widthFactor!, minWidth ?? 0),
-                    maxWidth ?? double.infinity,
-                  ),
-            strokeWidth,
-          ),
-          insets.resolve(direction).deflateRect(rect),
-        );
-    final Radius corner = Radius.circular(radius.clamp(0.0, strokeWidth / 2));
+        .inscribe(Size(width, height), area);
+    final Radius corner = Radius.circular(radius.clamp(0.0, height / 2));
     final double y = alignment.resolve(direction).y;
     // Square the corners that sit on the tab's edge; none when centred.
     final Radius top = attached && y < 0 ? Radius.zero : corner;
@@ -598,20 +723,25 @@ class LineTabIndicator extends Decoration {
     );
   }
 
-  /// [bar] widened about its centre by the current stretch, or [bar] itself
-  /// when there is nothing to stretch.
+  /// [bar] widened about its centre by the current stretch and thinned by the
+  /// current squash, or [bar] itself when there is nothing to do.
   RRect _stretched(RRect bar) {
     final Animation<double>? animation = stretchAnimation;
-    if (animation == null || elasticStretch == 0) return bar;
+    if (animation == null || (elasticStretch == 0 && elasticSquash == 0)) {
+      return bar;
+    }
     final double value = animation.value;
-    final double phase = value - value.floorToDouble();
-    final double extra =
-        bar.width * elasticStretch * math.sin(math.pi * phase) / 2;
+    final double wave = math.sin(math.pi * (value - value.floorToDouble()));
+    final double extra = bar.width * elasticStretch * wave / 2;
+    final double lost = bar.height * elasticSquash * wave;
+    // The share of the lost height taken off the top: all of it for a bar on
+    // the bottom edge, none for one on the top edge.
+    final double fromTop = (alignment.resolve(TextDirection.ltr).y + 1) / 2;
     return RRect.fromLTRBAndCorners(
       bar.left - extra,
-      bar.top,
+      bar.top + lost * fromTop.clamp(0.0, 1.0),
       bar.right + extra,
-      bar.bottom,
+      bar.bottom - lost * (1 - fromTop.clamp(0.0, 1.0)),
       topLeft: bar.tlRadius,
       topRight: bar.trRadius,
       bottomLeft: bar.blRadius,
@@ -646,7 +776,13 @@ class LineTabIndicator extends Decoration {
         other.dashGap == dashGap &&
         listEquals(other.tabColors, tabColors) &&
         other.minWidth == minWidth &&
-        other.maxWidth == maxWidth;
+        other.maxWidth == maxWidth &&
+        listEquals(other.tabWidths, tabWidths) &&
+        other.elasticSquash == elasticSquash &&
+        other.trackStrokeWidth == trackStrokeWidth &&
+        other.backgroundGradient == backgroundGradient &&
+        listEquals(other.backgroundShadows, backgroundShadows) &&
+        other.backgroundBorder == backgroundBorder;
   }
 
   @override
@@ -675,6 +811,12 @@ class LineTabIndicator extends Decoration {
     tabColors == null ? null : Object.hashAll(tabColors!),
     minWidth,
     maxWidth,
+    tabWidths == null ? null : Object.hashAll(tabWidths!),
+    elasticSquash,
+    trackStrokeWidth,
+    backgroundGradient,
+    Object.hashAll(backgroundShadows),
+    backgroundBorder,
   ]);
 
   @override
@@ -717,6 +859,13 @@ class LineTabIndicator extends Decoration {
         DoubleProperty('backgroundRadius', backgroundRadius, defaultValue: 0.0),
       )
       ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'backgroundInsets',
+          backgroundInsets,
+          defaultValue: EdgeInsets.zero,
+        ),
+      )
+      ..add(
         EnumProperty<LineTabIndicatorShape>(
           'shape',
           shape,
@@ -727,164 +876,39 @@ class LineTabIndicator extends Decoration {
       ..add(DoubleProperty('dashGap', dashGap, defaultValue: 0.0))
       ..add(IterableProperty<Color>('tabColors', tabColors, defaultValue: null))
       ..add(DoubleProperty('minWidth', minWidth, defaultValue: null))
-      ..add(DoubleProperty('maxWidth', maxWidth, defaultValue: null));
-  }
-}
-
-class _LineTabIndicatorPainter extends BoxPainter {
-  _LineTabIndicatorPainter(this.decoration)
-    : _outlinePaint = _outlineFor(decoration),
-      _trackPaint = decoration.trackColor == null
-          ? null
-          : (Paint()..color = decoration.trackColor!),
-      _backgroundPaint = decoration.backgroundColor == null
-          ? null
-          : (Paint()..color = decoration.backgroundColor!);
-
-  final LineTabIndicator decoration;
-
-  /// The bar and direction the cached [_paint]'s shader was built for.
-  Rect? _shadedRect;
-  TextDirection? _shadedDirection;
-  Paint? _paint;
-
-  /// The bar at the origin for the size and direction last painted. Alignment,
-  /// insets and clamping resolve the same way every frame a tab is dragged
-  /// over, so they are done once per size and the result shifted by the offset.
-  Size? _barSize;
-  TextDirection? _barDirection;
-  RRect? _bar;
-  RRect? _track;
-
-  final Paint? _outlinePaint;
-  final Paint? _backgroundPaint;
-  final Paint? _trackPaint;
-
-  /// One paint per shadow, built once: `BoxShadow.toPaint` allocates a `Paint`
-  /// and a `MaskFilter` on every call, and the decoration is immutable.
-  late final List<Paint> _shadowPaints = <Paint>[
-    for (final BoxShadow s in decoration.shadows) s.toPaint(),
-  ];
-
-  static Paint? _outlineFor(LineTabIndicator decoration) {
-    final Color? color = decoration.outlineColor;
-    if (color == null || decoration.outlineWidth <= 0) return null;
-    return Paint()
-      ..style = PaintingStyle.stroke
-      ..color = color
-      ..strokeWidth = decoration.outlineWidth;
-  }
-
-  RRect _barAt(Size size, TextDirection? direction) {
-    if (_bar == null || _barSize != size || _barDirection != direction) {
-      _barSize = size;
-      _barDirection = direction;
-      _bar = decoration._rrectFor(Offset.zero & size, direction);
-      _track = _trackPaint == null
-          ? null
-          : decoration._rrectFor(
-              Offset.zero & size,
-              direction,
-              fullWidth: true,
-            );
-    }
-    return _bar!;
-  }
-
-  @override
-  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
-    final Size? size = configuration.size;
-    // `TabBar` always lays the indicator out against a sized tab, but
-    // `ImageConfiguration.size` is nullable for decorations painted elsewhere.
-    if (size == null) return;
-
-    if (_backgroundPaint != null) {
-      final Rect tab = decoration.backgroundInsets
-          .resolve(configuration.textDirection ?? TextDirection.ltr)
-          .deflateRect(offset & size);
-      final double r = decoration.backgroundRadius.clamp(
-        0.0,
-        math.min(tab.width, tab.height) / 2,
+      ..add(DoubleProperty('maxWidth', maxWidth, defaultValue: null))
+      ..add(ColorProperty('trackColor', trackColor, defaultValue: null))
+      ..add(
+        IterableProperty<double>('tabWidths', tabWidths, defaultValue: null),
+      )
+      ..add(DoubleProperty('elasticSquash', elasticSquash, defaultValue: 0.0))
+      ..add(
+        DoubleProperty(
+          'trackStrokeWidth',
+          trackStrokeWidth,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Gradient>(
+          'backgroundGradient',
+          backgroundGradient,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        IterableProperty<BoxShadow>(
+          'backgroundShadows',
+          backgroundShadows,
+          ifEmpty: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<BorderSide>(
+          'backgroundBorder',
+          backgroundBorder,
+          defaultValue: BorderSide.none,
+        ),
       );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(tab, Radius.circular(r)),
-        _backgroundPaint,
-      );
-    }
-    final RRect bar = _barAt(size, configuration.textDirection);
-    if (_trackPaint != null) {
-      canvas.drawRRect(_track!.shift(offset), _trackPaint);
-    }
-    final RRect rrect = decoration._stretched(bar.shift(offset));
-    final TextDirection? direction = configuration.textDirection;
-    final Paint fill = _paintFor(rrect.outerRect, direction);
-    final Color? tabColor = decoration.gradient == null
-        ? decoration._tabColor
-        : null;
-    if (tabColor != null) fill.color = tabColor;
-    if (decoration.shape == LineTabIndicatorShape.bar) {
-      final List<RRect> segments = decoration._segments(rrect);
-      _paintShadows((BoxShadow shadow, Paint paint) {
-        for (final RRect segment in segments) {
-          canvas.drawRRect(
-            segment.shift(shadow.offset).inflate(shadow.spreadRadius),
-            paint,
-          );
-        }
-      });
-      for (final RRect segment in segments) {
-        canvas.drawRRect(segment, fill);
-        if (_outlinePaint != null) canvas.drawRRect(segment, _outlinePaint);
-      }
-    } else {
-      _paintShadows((BoxShadow shadow, Paint paint) {
-        final RRect grown = rrect
-            .shift(shadow.offset)
-            .inflate(shadow.spreadRadius);
-        canvas.drawPath(decoration._pathFor(grown, direction), paint);
-      });
-      final Path path = decoration._pathFor(rrect, direction);
-      canvas.drawPath(path, fill);
-      if (_outlinePaint != null) canvas.drawPath(path, _outlinePaint);
-    }
-  }
-
-  void _paintShadows(void Function(BoxShadow shadow, Paint paint) draw) {
-    final List<BoxShadow> shadows = decoration.shadows;
-    for (int i = 0; i < shadows.length; i++) {
-      draw(shadows[i], _shadowPaints[i]);
-    }
-  }
-
-  @override
-  void dispose() {
-    _paint?.shader?.dispose();
-    _paint = null;
-    super.dispose();
-  }
-
-  /// The fill for a bar occupying [rect].
-  ///
-  /// A gradient shader is tied to the rect it was made for, so it is rebuilt
-  /// as the bar moves between tabs and reused while it sits still.
-  Paint _paintFor(Rect rect, TextDirection? textDirection) {
-    final Gradient? gradient = decoration.gradient;
-    if (gradient == null) {
-      return _paint ??= (Paint()..color = decoration.color);
-    }
-    // A directional gradient resolves differently per direction, so the
-    // direction is part of what the cached shader was built for.
-    if (_paint == null ||
-        _shadedRect != rect ||
-        _shadedDirection != textDirection) {
-      _shadedRect = rect;
-      _shadedDirection = textDirection;
-      // Each shader holds native memory until disposed, and a bar sliding
-      // between tabs builds a new one every frame.
-      _paint?.shader?.dispose();
-      _paint = Paint()
-        ..shader = gradient.createShader(rect, textDirection: textDirection);
-    }
-    return _paint!;
   }
 }

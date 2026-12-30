@@ -42,6 +42,8 @@ class TabBadge extends StatelessWidget {
     this.position = TabBadgePosition.topEnd,
     this.offset = Offset.zero,
     this.duration = Duration.zero,
+    this.border = BorderSide.none,
+    this.semanticLabel,
   }) : assert(maxCount > 0, 'maxCount must be positive');
 
   /// What the badge sits on.
@@ -77,6 +79,13 @@ class TabBadge extends StatelessWidget {
   /// default, swaps it at once, as do reduced-motion settings.
   final Duration duration;
 
+  /// A ring around the badge or dot, to set it apart from the icon under it.
+  final BorderSide border;
+
+  /// What a screen reader says for the badge, in place of `N new`, `new` or
+  /// the [label]; use it to localize, such as `'3 unread messages'`.
+  final String? semanticLabel;
+
   /// Key of the dot, for tests to find.
   @visibleForTesting
   static const Key dotKey = ValueKey<String>('tab_badge_dot');
@@ -95,18 +104,20 @@ class TabBadge extends StatelessWidget {
         : null;
     final bool visible = dot || text != null;
     final bool animated = duration > Duration.zero;
-    if (!visible && !animated) return child;
-
+    final BoxBorder? ring = border.style == BorderStyle.none
+        ? null
+        : Border.fromBorderSide(border);
     final Widget badge = !visible
         ? const SizedBox.shrink()
         : text != null
         ? Semantics(
             key: ValueKey<String>(text),
-            label: text == label ? text : '$n new',
+            label: semanticLabel ?? (text == label ? text : '$n new'),
             excludeSemantics: true,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: color,
+                border: ring,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Padding(
@@ -124,11 +135,15 @@ class TabBadge extends StatelessWidget {
             ),
           )
         : Semantics(
-            label: 'new',
+            label: semanticLabel ?? 'new',
             excludeSemantics: true,
             child: DecoratedBox(
               key: dotKey,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: color,
+                border: ring,
+                shape: BoxShape.circle,
+              ),
               child: const SizedBox.square(dimension: _dotSize),
             ),
           );
@@ -141,30 +156,34 @@ class TabBadge extends StatelessWidget {
         position == TabBadgePosition.bottomEnd;
     final double side = text != null ? -10 : -6;
 
+    // The stack stays even with no badge, so that one appearing does not
+    // rebuild [child] from scratch; passthrough keeps the child's constraints.
     return Stack(
       clipBehavior: Clip.none,
+      fit: StackFit.passthrough,
       children: <Widget>[
         child,
-        PositionedDirectional(
-          top: top ? -4 + offset.dy : null,
-          bottom: top ? null : -4 - offset.dy,
-          end: end ? side - offset.dx : null,
-          start: end ? null : side + offset.dx,
-          child: animated
-              ? AnimatedSwitcher(
-                  duration:
-                      MediaQuery.maybeDisableAnimationsOf(context) ?? false
-                      ? Duration.zero
-                      : duration,
-                  transitionBuilder: (Widget child, Animation<double> a) =>
-                      FadeTransition(
-                        opacity: a,
-                        child: ScaleTransition(scale: a, child: child),
-                      ),
-                  child: badge,
-                )
-              : badge,
-        ),
+        if (visible || animated)
+          PositionedDirectional(
+            top: top ? -4 + offset.dy : null,
+            bottom: top ? null : -4 - offset.dy,
+            end: end ? side - offset.dx : null,
+            start: end ? null : side + offset.dx,
+            child: animated
+                ? AnimatedSwitcher(
+                    duration:
+                        MediaQuery.maybeDisableAnimationsOf(context) ?? false
+                        ? Duration.zero
+                        : duration,
+                    transitionBuilder: (Widget child, Animation<double> a) =>
+                        FadeTransition(
+                          opacity: a,
+                          child: ScaleTransition(scale: a, child: child),
+                        ),
+                    child: badge,
+                  )
+                : badge,
+          ),
       ],
     );
   }
